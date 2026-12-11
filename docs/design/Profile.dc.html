@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PC 프로필과 칭호</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070D24}
+a{color:#E8C26A}a:hover{color:#FFDC8A}
+.num{font-variant-numeric:tabular-nums}
+.disp{font-family:'Black Han Sans',sans-serif;font-weight:400}
+.goldtext{background:linear-gradient(180deg,#FFF1C8,#E8C26A 60%,#C79A3E);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes shine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes holo{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+@keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(180,140,255,.35)}50%{box-shadow:0 0 30px rgba(120,220,255,.6)}}
+.gold{background:linear-gradient(90deg,#9C6B1E,#E8C26A,#FFF3C4,#E8C26A,#9C6B1E);background-size:200% 100%;animation:shine 3s linear infinite}
+.holo-ring{background:linear-gradient(90deg,#FF7AD9,#9B7BFF,#5FD4FF,#7CFFB2,#FFE27A,#FF7AD9);background-size:300% 100%;animation:holo 4s linear infinite,pulse 2.4s ease-in-out infinite}
+.holo-text{background:linear-gradient(90deg,#FFB3EC,#C8B6FF,#A8ECFF,#C2FFD9,#FFF1B0,#FFB3EC);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:holo 4s linear infinite}
+.tc{background:#111B3D;border:1px solid #2A3A6E;border-radius:14px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.lock{opacity:.38}
+.cond{font-size:13px;color:#A3ADCB}
+.b1{padding:5px 14px;border-radius:999px;border:1px solid #56618A;background:#18244D;color:#C9D0E6;font-size:14px}
+.b2{padding:5px 14px;border-radius:999px;border:1px solid #6FA8FF;background:#12305E;color:#D6E8FF;font-size:14px;font-weight:700}
+.b3{padding:5px 14px;border-radius:9px;border:2px solid #B07CFF;background:#2A1748;color:#EBDDFF;font-size:14px;font-weight:700;box-shadow:0 0 12px rgba(176,124,255,.3)}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: radial-gradient(ellipse at 50% -10%, #1A2A66 0%, #0A1233 45%, #070D24 100%); color: #EEF1FA; font-family: 'IBM Plex Sans KR', sans-serif">
+<header style="background: rgba(7,13,36,.85); border-bottom: 1px solid #3A3220">
+<div style="max-width: 1376px; margin: 0 auto; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
+<div class="disp goldtext" style="font-size: 24px">모의주식</div>
+<nav style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+<a href="Main.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">메인</a>
+<a href="Trade.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">투자</a>
+<a href="Index.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">지수</a>
+<a href="#" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">스킬트리</a>
+<a href="Profile.dc.html" style="padding: 10px 18px; border-radius: 999px; background: #E8C26A; color: #1A1405; text-decoration: none; font-weight: 700; font-size: 15px">프로필</a>
+</nav>
+</div>
+</header>
+
+<main style="max-width: 1376px; margin: 0 auto; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 26px">
+<section aria-label="내 프로필" style="background: linear-gradient(160deg,#1B2A63,#111B3D); border: 1px solid #3A4C8A; border-radius: 24px; padding: 28px 30px; display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+<div class="holo-ring" style="padding: 3px; border-radius: 50%; flex: 0 0 auto">
+<div class="disp" style="width: 100px; height: 100px; border-radius: 50%; background: #0A1233; display: flex; align-items: center; justify-content: center; font-size: 42px; color: #FFDC8A">강</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; flex: 1 1 280px">
+<div class="holo-ring" style="align-self: flex-start; padding: 2px; border-radius: 999px">
+<div style="background: #070D24; border-radius: 999px; padding: 6px 18px; display: flex; align-items: center; gap: 8px">
+<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z" fill="#E9D8FF"/></svg>
+<span class="holo-text" style="font-size: 15px; font-weight: 700">신화 · 여의도의 전설</span>
+</div>
+</div>
+<h1 class="disp" style="margin: 0; font-size: 40px">강민</h1>
+<span style="font-size: 14px; color: #A3ADCB">Lv.7 투자자 · 대표 칭호는 받은 것 중 하나를 골라 이름 위에 붙임</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; flex: 1 1 340px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #A3ADCB">최고 기록 자산</span><span class="disp num goldtext" style="font-size: 24px">[금액]</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #A3ADCB">최고 수익률</span><span class="disp num" style="font-size: 24px; color: #FF6B6B">[수익률]</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #A3ADCB">누적 기부액</span><span class="disp num" style="font-size: 24px">[금액]</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #A3ADCB">칭호</span><span class="disp num" style="font-size: 24px">10 / 24</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; flex: 1 1 200px">
+<a href="Ranking.dc.html" style="min-height: 50px; border-radius: 14px; background: linear-gradient(180deg,#FFE7A3,#E8C26A 45%,#B8892F); box-shadow: 0 4px 0 #5E4414; color: #2A1D05; text-decoration: none; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">순위표에서 내 기록 보기</a>
+<span style="font-size: 13px; color: #A3ADCB; text-align: center">판이 끝나면 기록이 자동으로 올라감</span
+></div>
+</section>
+
+<section aria-label="칭호 도감" style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px"><h2 class="disp" style="margin: 0; font-size: 24px">칭호 도감</h2><span class="num" style="font-size: 14px; color: #A3ADCB">10 / 24 획득 · 흐린 칭호는 아직 못 얻은 것</span></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #A3ADCB; letter-spacing: 0.1em">일반</span>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px">
+<div class="tc"><span class="b1">주린이</span><span class="cond">첫 매수</span></div>
+<div class="tc"><span class="b1">첫 수익</span><span class="cond">처음으로 이익 보고 팔기</span></div>
+<div class="tc"><span class="b1">손절의 아픔</span><span class="cond">처음으로 손해 보고 팔기</span></div>
+<div class="tc"><span class="b1">코인 입문</span><span class="cond">코인 첫 매수</span></div>
+<div class="tc lock"><span class="b1">금 모으기</span><span class="cond">금 첫 매수</span></div>
+<div class="tc lock"><span class="b1">첫 기부</span><span class="cond">처음으로 기부하기</span></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #9CC8FF; letter-spacing: 0.1em">희귀</span>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px">
+<div class="tc"><span class="b2">상한가 맛본 자</span><span class="cond">들고 있던 종목이 상한가</span></div>
+<div class="tc lock"><span class="b2">공모주 따상</span><span class="cond">청약한 주식이 첫날 2배</span></div>
+<div class="tc"><span class="b2">반대매매 당함</span><span class="cond">빚투가 강제로 팔려 버림</span></div>
+<div class="tc"><span class="b2">물타기 장인</span><span class="cond">떨어진 종목을 더 사서 결국 수익</span></div>
+<div class="tc lock"><span class="b2">배당 생활자</span><span class="cond">1년 배당금 [금액] 이상</span></div>
+<div class="tc lock"><span class="b2">존버의 신</span><span class="cond">한 종목을 3년 넘게 들고 수익</span></div>
+<div class="tc lock"><span class="b2">인간 지표</span><span class="cond">산 종목이 10번 연속 떨어짐</span></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #D6B8FF; letter-spacing: 0.1em">영웅</span>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px">
+<div class="tc"><span class="b3">폭락장 생존자</span><span class="cond">버블 조정기에 자산을 지켜 냄</span></div>
+<div class="tc lock"><span class="b3">황금손</span><span class="cond">황금손 쓴 달에 30% 넘게 벌기</span></div>
+<div class="tc lock"><span class="b3">억대 자산가</span><span class="cond">총자산 1억 원</span></div>
+<div class="tc lock"><span class="b3">바닥 줍줍</span><span class="cond">공포·탐욕 20 아래에서 사서 50% 수익</span></div>
+<div class="tc lock"><span class="b3">급등주 사냥꾼</span><span class="cond">급등주 하나로 3배</span></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #E8C26A; letter-spacing: 0.1em">전설</span>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px">
+<div class="tc" style="border-color: #5E4A1E"><span class="gold" style="padding: 6px 16px; border-radius: 9px; color: #1A1405; font-size: 15px; font-weight: 700; box-shadow: 0 0 18px rgba(232,194,106,.45)">텐배거</span><span class="cond">한 종목으로 10배</span></div>
+<div class="tc lock"><span class="gold" style="padding: 6px 16px; border-radius: 9px; color: #1A1405; font-size: 15px; font-weight: 700">10억 클럽</span><span class="cond">총자산 10억 원</span></div>
+<div class="tc lock"><span class="gold" style="padding: 6px 16px; border-radius: 9px; color: #1A1405; font-size: 15px; font-weight: 700">무패 1년</span><span class="cond">1년 동안 매달 플러스</span></div>
+<div class="tc lock"><span class="gold" style="padding: 6px 16px; border-radius: 9px; color: #1A1405; font-size: 15px; font-weight: 700">빚 없는 부자</span><span class="cond">빚투 없이 10억 원</span></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="holo-text" style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; align-self: flex-start">신화</span>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px">
+<div class="tc lock"><div class="holo-ring" style="padding: 2px; border-radius: 11px"><div style="background: #070D24; border-radius: 9px; padding: 5px 16px"><span class="holo-text" style="font-size: 15px; font-weight: 700">100억 클럽</span></div></div><span class="cond">총자산 100억 원</span></div>
+<div class="tc" style="border-color: #4A3A75"><div class="holo-ring" style="padding: 2px; border-radius: 11px"><div style="background: #070D24; border-radius: 9px; padding: 5px 16px"><span class="holo-text" style="font-size: 15px; font-weight: 700">여의도의 전설</span></div></div><span class="cond">총자산 1,000억 원</span></div>
+</div></div>
+</section>
+
+<section aria-label="기부 칭호" style="display: flex; flex-direction: column; gap: 14px">
+<h2 class="disp" style="margin: 0; font-size: 24px">기부 칭호 <span style="font-family: 'IBM Plex Sans KR', sans-serif; font-size: 14px; color: #A3ADCB">누적 기부액 기준 · 금액은 클로드 코드가 여러 판 돌려 보고 정함</span></h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px">
+<div style="background: #111B3D; border: 1px solid #2A3A6E; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px"><span style="padding: 6px 16px; border-radius: 999px; border: 1px solid #56618A; background: #18244D; color: #C9D0E6; font-size: 15px">따뜻한 손</span><span style="font-size: 13px; color: #A3ADCB">[금액] 이상</span></div>
+<div style="background: #111B3D; border: 1px solid #2A3A6E; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px"><span style="padding: 6px 16px; border-radius: 999px; border: 1px solid #6FA8FF; background: #12305E; color: #D6E8FF; font-size: 15px; font-weight: 700">나눔 실천가</span><span style="font-size: 13px; color: #A3ADCB">[금액] 이상</span></div>
+<div style="background: #111B3D; border: 1px solid #2A3A6E; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px"><span style="padding: 7px 18px; border-radius: 10px; border: 2px solid #B07CFF; background: #2A1748; color: #EBDDFF; font-size: 15px; font-weight: 700">키다리 아저씨</span><span style="font-size: 13px; color: #A3ADCB">[금액] 이상</span></div>
+<div style="background: #14193A; border: 1px solid #5E4A1E; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px"><span class="gold" style="padding: 8px 22px; border-radius: 10px; color: #1A1405; font-size: 17px; font-weight: 700; box-shadow: 0 0 22px rgba(232,194,106,.5)">기부 천사</span><span style="font-size: 13px; color: #A3ADCB">[금액] 이상</span></div>
+<div style="background: #150F2E; border: 1px solid #4A3A75; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px"><div class="holo-ring" style="padding: 2px; border-radius: 12px"><div style="background: #070D24; border-radius: 10px; padding: 8px 22px"><span class="holo-text" style="font-size: 17px; font-weight: 700">기부왕</span></div></div><span style="font-size: 13px; color: #A3ADCB">[금액] 이상</span></div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

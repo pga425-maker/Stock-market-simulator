@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PC 투자</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070D24}
+a{color:#E8C26A}a:hover{color:#FFDC8A}
+.num{font-variant-numeric:tabular-nums}
+.disp{font-family:'Black Han Sans',sans-serif;font-weight:400}
+.goldtext{background:linear-gradient(180deg,#FFF1C8,#E8C26A 60%,#C79A3E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: radial-gradient(ellipse at 50% -10%, #1A2A66 0%, #0A1233 45%, #070D24 100%); color: #EEF1FA; font-family: 'IBM Plex Sans KR', sans-serif">
+<header style="background: rgba(7,13,36,.85); border-bottom: 1px solid #3A3220">
+<div style="max-width: 1376px; margin: 0 auto; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
+<div class="disp goldtext" style="font-size: 24px">모의주식</div>
+<nav style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+<a href="Main.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">메인</a>
+<a href="Trade.dc.html" style="padding: 10px 18px; border-radius: 999px; background: #E8C26A; color: #1A1405; text-decoration: none; font-weight: 700; font-size: 15px">투자</a>
+<a href="Index.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">지수</a>
+<a href="#" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">스킬트리</a>
+<a href="Profile.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">프로필</a>
+</nav>
+<span class="num" style="font-size: 14px; color: #A3ADCB">2027년 3월 · 현금 <span style="color: #FFDC8A; font-weight: 700">612만 원</span></span>
+</div>
+</header>
+
+<main style="max-width: 1376px; margin: 0 auto; padding: 24px 32px 44px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 12px; border: 0; background: #E8C26A; color: #1A1405; font: inherit; font-weight: 700; font-size: 15px">국내 주식</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid #2A3A6E; background: #111B3D; color: #C9D0E6; font: inherit; font-size: 15px">해외 주식</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid #2A3A6E; background: #111B3D; color: #C9D0E6; font: inherit; font-size: 15px">코인</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid #2A3A6E; background: #111B3D; color: #C9D0E6; font: inherit; font-size: 15px">금</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid #2A3A6E; background: #111B3D; color: #C9D0E6; font: inherit; font-size: 15px">예금·채권</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid #2A3A6E; background: #111B3D; color: #C9D0E6; font: inherit; font-size: 15px">ETF</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid #E8C26A; background: #111B3D; color: #FFDC8A; font: inherit; font-size: 15px; font-weight: 700">공모주 청약 2</button>
+<span style="margin-left: auto; font-size: 12px; color: #A3ADCB; border: 1px solid #2A3A6E; padding: 4px 12px; border-radius: 999px">가상 시세 · 실제 주가 아님</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+<section aria-label="종목 목록" style="flex: 1 1 360px; min-width: 0; background: #111B3D; border: 1px solid #2A3A6E; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #A3ADCB">종목 검색<input type="text" placeholder="이름으로 찾기" style="min-height: 44px; border-radius: 12px; border: 1px solid #2A3A6E; background: #070D24; color: #EEF1FA; padding: 0 14px; font: inherit; font-size: 15px"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: #E8C26A; color: #1A1405; font: inherit; font-size: 13px; font-weight: 700">전체</button>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #2A3A6E; background: transparent; color: #C9D0E6; font: inherit; font-size: 13px">반도체</button>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #2A3A6E; background: transparent; color: #C9D0E6; font: inherit; font-size: 13px">AI</button>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #2A3A6E; background: transparent; color: #C9D0E6; font: inherit; font-size: 13px">전력·냉각</button>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #2A3A6E; background: transparent; color: #C9D0E6; font: inherit; font-size: 13px">자동차</button>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #2A3A6E; background: transparent; color: #C9D0E6; font: inherit; font-size: 13px">바이오</button>
+<button type="button" style="min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #FF6B6B; background: transparent; color: #FF8A8A; font: inherit; font-size: 13px">급등주</button>
+</div>
+<table class="t" style="width: 100%; font-size: 14px">
+<thead><tr>
+<th scope="col" style="width: 48%; text-align: left; font-weight: 500; color: #A3ADCB; font-size: 12px; padding: 8px 6px; border-bottom: 1px solid #2A3A6E">종목</th>
+<th scope="col" style="width: 28%; text-align: right; font-weight: 500; color: #A3ADCB; font-size: 12px; padding: 8px 6px; border-bottom: 1px solid #2A3A6E">현재가</th>
+<th scope="col" style="width: 24%; text-align: right; font-weight: 500; color: #A3ADCB; font-size: 12px; padding: 8px 6px; border-bottom: 1px solid #2A3A6E">이번 달</th>
+</tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align: left; font-weight: 500; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">삼성전자</th><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">[가격]</td><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A; color: #FF6B6B">+4.1%</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 700; padding: 11px 6px; border-bottom: 1px solid #1C2A5A; background: rgba(232,194,106,.12); color: #FFDC8A">SK하이닉스</th><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A; background: rgba(232,194,106,.12)">[가격]</td><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A; background: rgba(232,194,106,.12); color: #FF6B6B; font-weight: 700">+18.2%</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">두산에너빌리티</th><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">[가격]</td><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A; color: #FF6B6B">+7.6%</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">현대차</th><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">[가격]</td><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A; color: #6FA8FF">-2.3%</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">셀트리온</th><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">[가격]</td><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A; color: #6FA8FF">-0.8%</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">가상 테마주 A <span style="font-size: 11px; color: #FF8A8A; border: 1px solid #FF6B6B; border-radius: 4px; padding: 0 4px">급등</span></th><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A">[가격]</td><td class="num" style="text-align: right; padding: 11px 6px; border-bottom: 1px solid #1C2A5A; color: #FF6B6B">+212%</td></tr>
+</tbody>
+</table>
+</section>
+
+<section aria-label="SK하이닉스 차트" style="flex: 999 1 560px; min-width: 0; position: relative; background: #111B3D; border: 1px solid #2A3A6E; border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; color: #A3ADCB">반도체 · 코스피</span>
+<h1 class="disp" style="margin: 0; font-size: 30px">SK하이닉스</h1>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+<span class="disp num goldtext" style="font-size: 30px">[가격]</span>
+<span class="num" style="font-size: 14px; color: #FF6B6B; font-weight: 700">이번 달 +18.2%</span>
+</div>
+</div>
+<div style="position: relative">
+<svg viewBox="0 0 700 240" role="img" aria-label="이번 달 하루 단위 주가 차트, 마지막 날 상한가" style="width: 100%; height: auto; display: block">
+<g stroke="#1C2A5A" stroke-width="1"><line x1="0" y1="60" x2="700" y2="60"/><line x1="0" y1="120" x2="700" y2="120"/><line x1="0" y1="180" x2="700" y2="180"/></g>
+<g stroke-width="2">
+<line x1="30" y1="170" x2="30" y2="210" stroke="#FF6B6B"/><rect x="19" y="180" width="22" height="20" rx="2" fill="#FF6B6B"/>
+<line x1="78" y1="172" x2="78" y2="200" stroke="#6FA8FF"/><rect x="67" y="180" width="22" height="10" rx="2" fill="#6FA8FF"/>
+<line x1="126" y1="150" x2="126" y2="198" stroke="#FF6B6B"/><rect x="115" y="160" width="22" height="30" rx="2" fill="#FF6B6B"/>
+<line x1="174" y1="140" x2="174" y2="168" stroke="#FF6B6B"/><rect x="163" y="150" width="22" height="10" rx="2" fill="#FF6B6B"/>
+<line x1="222" y1="145" x2="222" y2="178" stroke="#6FA8FF"/><rect x="211" y="150" width="22" height="20" rx="2" fill="#6FA8FF"/>
+<line x1="270" y1="132" x2="270" y2="176" stroke="#FF6B6B"/><rect x="259" y="140" width="22" height="30" rx="2" fill="#FF6B6B"/>
+<line x1="318" y1="110" x2="318" y2="146" stroke="#FF6B6B"/><rect x="307" y="120" width="22" height="20" rx="2" fill="#FF6B6B"/>
+<line x1="366" y1="114" x2="366" y2="142" stroke="#6FA8FF"/><rect x="355" y="120" width="22" height="15" rx="2" fill="#6FA8FF"/>
+<line x1="414" y1="92" x2="414" y2="140" stroke="#FF6B6B"/><rect x="403" y="100" width="22" height="35" rx="2" fill="#FF6B6B"/>
+<line x1="462" y1="80" x2="462" y2="108" stroke="#FF6B6B"/><rect x="451" y="90" width="22" height="10" rx="2" fill="#FF6B6B"/>
+<line x1="510" y1="84" x2="510" y2="118" stroke="#6FA8FF"/><rect x="499" y="90" width="22" height="20" rx="2" fill="#6FA8FF"/>
+<line x1="558" y1="70" x2="558" y2="114" stroke="#FF6B6B"/><rect x="547" y="80" width="22" height="30" rx="2" fill="#FF6B6B"/>
+<line x1="606" y1="60" x2="606" y2="88" stroke="#FF6B6B"/><rect x="595" y="70" width="22" height="10" rx="2" fill="#FF6B6B"/>
+<line x1="654" y1="40" x2="654" y2="76" stroke="#FFDC8A"/><rect x="643" y="40" width="22" height="30" rx="2" fill="#FFDC8A"/>
+</g>
+</svg>
+<div style="position: absolute; top: 4%; right: 9%; transform: rotate(-10deg); border: 4px solid #FF6B6B; color: #FF6B6B; border-radius: 10px; padding: 2px 14px; font-family: 'Black Han Sans', sans-serif; font-size: 28px; background: rgba(7,13,36,.6)">상한가</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: #A3ADCB">
+<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: #FF6B6B; margin-right: 6px"></span>상승</span>
+<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: #6FA8FF; margin-right: 6px"></span>하락</span>
+<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: #FFDC8A; margin-right: 6px"></span>상한가</span>
+</div>
+<div style="background: #0A1233; border-radius: 14px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; font-weight: 700; color: #FFDC8A">이 종목에 걸린 일</span>
+<span style="font-size: 14px; color: #C9D0E6">대형 고객사 HBM 추가 주문 · AI 지수와 같이 움직이는 정도 높음</span>
+</div>
+</section>
+
+<section aria-label="주문" style="flex: 1 1 320px; min-width: 0; background: #111B3D; border: 1px solid #2A3A6E; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; background: #070D24; border-radius: 14px; padding: 4px">
+<button type="button" style="min-height: 46px; border: 0; border-radius: 11px; background: #FF6B6B; color: #2A0606; font: inherit; font-weight: 700; font-size: 16px">매수</button>
+<button type="button" style="min-height: 46px; border: 0; border-radius: 11px; background: transparent; color: #A3ADCB; font: inherit; font-size: 16px">매도</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<button type="button" style="min-height: 40px; border: 1px solid #E8C26A; border-radius: 10px; background: transparent; color: #FFDC8A; font: inherit; font-size: 14px">바로 주문</button>
+<button type="button" style="min-height: 40px; border: 1px solid #2A3A6E; border-radius: 10px; background: transparent; color: #A3ADCB; font: inherit; font-size: 14px">예약 주문</button>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #A3ADCB">수량<input type="text" value="10주" style="min-height: 46px; border-radius: 12px; border: 1px solid #2A3A6E; background: #070D24; color: #EEF1FA; padding: 0 14px; font: inherit; font-size: 16px"></label>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<button type="button" style="min-height: 36px; border: 1px solid #2A3A6E; border-radius: 9px; background: transparent; color: #C9D0E6; font: inherit; font-size: 13px">10%</button>
+<button type="button" style="min-height: 36px; border: 1px solid #2A3A6E; border-radius: 9px; background: transparent; color: #C9D0E6; font: inherit; font-size: 13px">25%</button>
+<button type="button" style="min-height: 36px; border: 1px solid #2A3A6E; border-radius: 9px; background: transparent; color: #C9D0E6; font: inherit; font-size: 13px">50%</button>
+<button type="button" style="min-height: 36px; border: 1px solid #2A3A6E; border-radius: 9px; background: transparent; color: #C9D0E6; font: inherit; font-size: 13px">최대</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: #A3ADCB">빚투 배율</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<button type="button" style="min-height: 40px; border: 1px solid #E8C26A; border-radius: 10px; background: transparent; color: #FFDC8A; font: inherit; font-size: 14px">1배</button>
+<button type="button" style="min-height: 40px; border: 1px solid #2A3A6E; border-radius: 10px; background: transparent; color: #A3ADCB; font: inherit; font-size: 14px">2배</button>
+<button type="button" style="min-height: 40px; border: 1px solid #2A3A6E; border-radius: 10px; background: transparent; color: #A3ADCB; font: inherit; font-size: 14px">3배</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; border-top: 1px solid #2A3A6E; padding-top: 12px">
+<div style="display: flex; justify-content: space-between"><span style="color: #A3ADCB">주문 금액</span><span class="num">[금액]</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #A3ADCB">수수료</span><span class="num">[금액]</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #A3ADCB">팔 때 거래세</span><span class="num">0.20%</span></div>
+</div>
+<button type="button" style="min-height: 56px; border: 0; border-radius: 14px; background: linear-gradient(180deg,#FF8A8A,#E5484D); box-shadow: 0 5px 0 #8E2228; color: #2A0606; font-family: 'Black Han Sans', sans-serif; font-size: 22px; margin-bottom: 6px">10주 매수</button>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>폰 메인</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070D24}
+a{color:#E8C26A}a:hover{color:#FFDC8A}
+.num{font-variant-numeric:tabular-nums}
+.disp{font-family:'Black Han Sans',sans-serif;font-weight:400}
+.goldtext{background:linear-gradient(180deg,#FFF1C8,#E8C26A 60%,#C79A3E);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
+</helmet>
+<div style="width: 390px; height: 1500px; box-sizing: border-box; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% -10%, #1A2A66 0%, #0A1233 50%, #070D24 100%); color: #EEF1FA; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column">
+<header style="padding: 14px 16px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #3A3220">
+<div style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid #E8C26A; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; flex: 0 0 auto">
+<span class="num" style="font-size: 10px; color: #A3ADCB">2027</span>
+<span class="disp" style="font-size: 16px; color: #FFDC8A">3월</span>
+</div>
+<div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; font-size: 12px"><span style="color: #E8C26A; font-weight: 700">Lv.7 투자자</span><span style="color: #FFDC8A">스킬 포인트 3</span></div>
+<div style="height: 6px; border-radius: 999px; background: #1C2A5A"><div style="width: 68%; height: 100%; border-radius: 999px; background: #E8C26A"></div></div>
+</div>
+</header>
+
+<main style="flex: 1 1 auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+<div style="background: linear-gradient(160deg,#1B2A63,#111B3D); border: 1px solid #3A4C8A; border-radius: 18px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; color: #A3ADCB">총자산</span>
+<span class="disp goldtext num" style="font-size: 32px; line-height: 1.1">4,812만 원</span>
+</div>
+<span class="num" style="font-size: 14px; color: #FF6B6B; font-weight: 700">+6.9%</span>
+</div>
+
+<section aria-label="이번 달 신문" style="position: relative; background: #F1E9D6; color: #1C1A17; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.4)">
+<div style="position: absolute; top: 10px; right: 12px; transform: rotate(-8deg); border: 3px solid #B3202A; color: #B3202A; border-radius: 6px; padding: 0 8px; font-family: 'Black Han Sans', sans-serif; font-size: 18px">뉴스</div>
+<div style="font-family: 'Noto Serif KR', serif; font-weight: 900; font-size: 20px; border-bottom: 3px double #1C1A17; padding-bottom: 4px">경제 일보 <span style="font-family: 'IBM Plex Sans KR', sans-serif; font-weight: 400; font-size: 11px; color: #4A453D">2027년 3월</span></div>
+<h1 style="margin: 0; font-family: 'Noto Serif KR', serif; font-weight: 900; font-size: 22px; line-height: 1.3">미국 FOMC 기준금리 인하, 나스닥 급등</h1>
+<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #3A362F">성장주와 코인이 함께 올랐고 환율은 내려갔다.</p>
+<div style="background: #1C1A17; color: #F1E9D6; border-radius: 4px; padding: 8px 10px; font-size: 13px"><span style="font-family: 'Black Han Sans', sans-serif; color: #FFDC8A">소문</span> 냉각 장비 회사 대형 수주설 · 진짜인지 모름</div>
+</section>
+
+<div style="background: #111B3D; border: 1px solid #E8C26A; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px"><span class="disp" style="color: #FFDC8A">공모주 청약</span> AI 로봇 회사 [회사 이름] 상장</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button type="button" style="min-height: 44px; border: 0; border-radius: 12px; background: #E8C26A; color: #1A1405; font: inherit; font-weight: 700; font-size: 14px">청약한다</button>
+<button type="button" style="min-height: 44px; border: 1px solid #3A4C8A; border-radius: 12px; background: transparent; color: #EEF1FA; font: inherit; font-size: 14px">넘긴다</button>
+</div>
+</div>
+
+<section aria-label="총자산 흐름" style="background: #111B3D; border: 1px solid #2A3A6E; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px">총자산 흐름</h2><span class="num" style="font-size: 11px; color: #A3ADCB">2025.1 → 2027.3</span></div>
+<svg viewBox="0 0 640 170" role="img" aria-label="총자산이 1,000만 원에서 4,812만 원으로 증가" style="width: 100%; height: auto; display: block">
+<path d="M0,150 L48,146 L96,140 L144,142 L192,128 L240,118 L288,122 L336,100 L384,92 L432,104 L480,80 L528,62 L576,48 L640,28 L640,160 L0,160 Z" fill="#E8C26A" fill-opacity=".12"/>
+<polyline fill="none" stroke="#E8C26A" stroke-width="5" stroke-linejoin="round" points="0,150 48,146 96,140 144,142 192,128 240,118 288,122 336,100 384,92 432,104 480,80 528,62 576,48 640,28"/>
+</svg>
+</section>
+
+<section aria-label="보유 종목" style="background: #111B3D; border: 1px solid #2A3A6E; border-radius: 18px; padding: 4px 14px; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1C2A5A; font-size: 12px; color: #A3ADCB"><span>보유 종목</span><span>수익률</span></div>
+<div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1C2A5A; font-size: 14px"><span>SK하이닉스</span><span class="num" style="color: #FF6B6B">+42.0%</span></div>
+<div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1C2A5A; font-size: 14px"><span>엔비디아</span><span class="num" style="color: #FF6B6B">+21.5%</span></div>
+<div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1C2A5A; font-size: 14px"><span>두산에너빌리티</span><span class="num" style="color: #FF6B6B">+8.3%</span></div>
+<div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1C2A5A; font-size: 14px"><span>비트코인</span><span class="num" style="color: #6FA8FF">-6.4%</span></div>
+<div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px"><span>금</span><span class="num" style="color: #FF6B6B">+1.2%</span></div>
+</section>
+
+<section aria-label="이번 달 성적" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="background: rgba(255,107,107,.1); border: 1px solid rgba(255,107,107,.35); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #FF8A8A">제일 많이 번</span><span style="font-size: 14px; font-weight: 700">SK하이닉스</span><span class="disp num" style="font-size: 18px; color: #FF6B6B">+18.2%</span></div>
+<div style="background: rgba(111,168,255,.1); border: 1px solid rgba(111,168,255,.35); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #9CC2FF">제일 많이 잃은</span><span style="font-size: 14px; font-weight: 700">비트코인</span><span class="disp num" style="font-size: 18px; color: #6FA8FF">-3.1%</span></div>
+</section>
+
+<section aria-label="다가오는 일정" style="background: #111B3D; border: 1px solid #2A3A6E; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px">다가오는 일정</h2>
+<div style="display: flex; gap: 10px; font-size: 13px"><span style="color: #FFDC8A; width: 30px; flex: 0 0 auto">4월</span><span>한국은행 금리 결정 · 삼성전자 실적</span></div>
+<div style="display: flex; gap: 10px; font-size: 13px"><span style="color: #FFDC8A; width: 30px; flex: 0 0 auto">5월</span><span>미국 FOMC</span></div>
+</section>
+
+<section aria-label="진행 중인 칭호" style="background: #111B3D; border: 1px solid #2A3A6E; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px">진행 중인 칭호</h2>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between; font-size: 13px"><span>억대 자산가</span><span class="num" style="color: #A3ADCB">48%</span></div><div style="height: 8px; border-radius: 999px; background: #1C2A5A"><div style="width: 48%; height: 100%; border-radius: 999px; background: #B07CFF"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between; font-size: 13px"><span>존버의 신</span><span class="num" style="color: #A3ADCB">72%</span></div><div style="height: 8px; border-radius: 999px; background: #1C2A5A"><div style="width: 72%; height: 100%; border-radius: 999px; background: #6FA8FF"></div></div></div>
+</section>
+</main>
+
+<div style="padding: 10px 16px; border-top: 1px solid #2A3A6E; background: rgba(7,13,36,.95)">
+<button type="button" style="width: 100%; min-height: 60px; border: 0; border-radius: 16px; background: linear-gradient(180deg,#FFE7A3 0%,#E8C26A 45%,#B8892F 100%); box-shadow: 0 0 0 2px #7A5A1C, 0 5px 0 #5E4414; color: #2A1D05; font-family: 'Black Han Sans', sans-serif; font-size: 22px">다음 달로 ▶</button>
+</div>
+
+<nav aria-label="메뉴" style="height: 72px; flex: 0 0 auto; border-top: 1px solid #2A3A6E; background: #070D24; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+<a href="MainPhone.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #FFDC8A; text-decoration: none; font-size: 11px; font-weight: 700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/></svg>메인</a>
+<a href="TradePhone.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A3ADCB; text-decoration: none; font-size: 11px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20h18M6 16v-5M11 16V6M16 16v-8M21 16v-3"/></svg>투자</a>
+<a href="IndexPhone.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A3ADCB; text-decoration: none; font-size: 11px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/></svg>지수</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A3ADCB; text-decoration: none; font-size: 11px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21V11M12 11L6 6M12 11l6-5M6 6V3M18 6V3"/></svg>스킬</a>
+<a href="ProfilePhone.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A3ADCB; text-decoration: none; font-size: 11px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>프로필</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

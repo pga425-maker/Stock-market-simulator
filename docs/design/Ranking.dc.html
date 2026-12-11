@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PC 순위표</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070D24}
+a{color:#E8C26A}a:hover{color:#FFDC8A}
+.num{font-variant-numeric:tabular-nums}
+.disp{font-family:'Black Han Sans',sans-serif;font-weight:400}
+.goldtext{background:linear-gradient(180deg,#FFF1C8,#E8C26A 60%,#C79A3E);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes shine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes holo{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.gold{background:linear-gradient(90deg,#9C6B1E,#E8C26A,#FFF3C4,#E8C26A,#9C6B1E);background-size:200% 100%;animation:shine 3s linear infinite}
+.holo-ring{background:linear-gradient(90deg,#FF7AD9,#9B7BFF,#5FD4FF,#7CFFB2,#FFE27A,#FF7AD9);background-size:300% 100%;animation:holo 4s linear infinite}
+.holo-text{background:linear-gradient(90deg,#FFB3EC,#C8B6FF,#A8ECFF,#C2FFD9,#FFF1B0,#FFB3EC);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:holo 4s linear infinite}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: radial-gradient(ellipse at 50% -10%, #1A2A66 0%, #0A1233 45%, #070D24 100%); color: #EEF1FA; font-family: 'IBM Plex Sans KR', sans-serif">
+<header style="background: rgba(7,13,36,.85); border-bottom: 1px solid #3A3220">
+<div style="max-width: 1376px; margin: 0 auto; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
+<div class="disp goldtext" style="font-size: 24px">모의주식</div>
+<nav style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+<a href="Main.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">메인</a>
+<a href="Trade.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">투자</a>
+<a href="Index.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">지수</a>
+<a href="#" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">스킬트리</a>
+<a href="Ranking.dc.html" style="padding: 10px 18px; border-radius: 999px; background: #E8C26A; color: #1A1405; text-decoration: none; font-weight: 700; font-size: 15px">순위표</a>
+<a href="Profile.dc.html" style="padding: 10px 18px; border-radius: 999px; color: #A3ADCB; text-decoration: none; font-size: 15px">프로필</a>
+</nav>
+</div>
+</header>
+
+<main style="max-width: 1376px; margin: 0 auto; padding: 24px 32px 44px; display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
+<section aria-label="순위표" style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 class="disp" style="margin: 0; font-size: 34px; margin-right: auto">순위표</h1>
+<div style="display: flex; gap: 4px; background: #070D24; border: 1px solid #2A3A6E; border-radius: 999px; padding: 4px">
+<button type="button" style="min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: #E8C26A; color: #1A1405; font: inherit; font-weight: 700; font-size: 14px">자산순</button>
+<button type="button" style="min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: transparent; color: #A3ADCB; font: inherit; font-size: 14px">기부왕순</button>
+</div>
+<div style="display: flex; gap: 4px; background: #070D24; border: 1px solid #2A3A6E; border-radius: 999px; padding: 4px">
+<button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #18244D; color: #EEF1FA; font: inherit; font-size: 14px">전체</button>
+<button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: transparent; color: #A3ADCB; font: inherit; font-size: 14px">같은 시드끼리</button>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end">
+<div style="background: #111B3D; border: 1px solid #56618A; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<span class="disp" style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(180deg,#E6ECF5,#9AA6BC); color: #1A2030; display: flex; align-items: center; justify-content: center; font-size: 20px">2</span>
+<span style="font-size: 12px; padding: 2px 10px; border-radius: 8px; border: 2px solid #B07CFF; background: #2A1748; color: #EBDDFF; font-weight: 700">폭락장 생존자</span>
+<span style="font-size: 17px; font-weight: 700">개미대장<span style="color: #A3ADCB; font-weight: 400">#7731</span></span>
+<span class="disp num" style="font-size: 22px">[금액]</span>
+</div>
+<div style="background: linear-gradient(180deg,#2A2A55,#111B3D); border: 2px solid #E8C26A; border-radius: 22px; padding: 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 0 0 30px rgba(232,194,106,.25)">
+<svg width="28" height="22" viewBox="0 0 24 18" aria-hidden="true"><path d="M1 16h22L21 4l-5 5-4-8-4 8-5-5z" fill="#FFDC8A"/></svg>
+<span class="disp" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(180deg,#FFE7A3,#C79A3E); color: #2A1D05; display: flex; align-items: center; justify-content: center; font-size: 24px">1</span>
+<span class="gold" style="font-size: 13px; padding: 3px 12px; border-radius: 8px; color: #1A1405; font-weight: 700">텐배거</span>
+<span style="font-size: 19px; font-weight: 700">주식왕<span style="color: #A3ADCB; font-weight: 400">#1024</span></span>
+<span class="disp num goldtext" style="font-size: 28px">[금액]</span>
+</div>
+<div style="background: #111B3D; border: 1px solid #7A5A3A; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<span class="disp" style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(180deg,#F0B98A,#A0643A); color: #2A1405; display: flex; align-items: center; justify-content: center; font-size: 20px">3</span>
+<span style="font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid #6FA8FF; background: #12305E; color: #D6E8FF; font-weight: 700">상한가 맛본 자</span>
+<span style="font-size: 17px; font-weight: 700">떡상기원<span style="color: #A3ADCB; font-weight: 400">#0420</span></span>
+<span class="disp num" style="font-size: 22px">[금액]</span>
+</div>
+</div>
+
+<table class="t" style="width: 100%; font-size: 15px; background: #111B3D; border: 1px solid #2A3A6E; border-radius: 18px">
+<thead><tr>
+<th scope="col" style="width: 9%; text-align: center; font-weight: 500; color: #A3ADCB; font-size: 12px; padding: 12px 8px; border-bottom: 1px solid #2A3A6E">순위</th>
+<th scope="col" style="width: 41%; text-align: left; font-weight: 500; color: #A3ADCB; font-size: 12px; padding: 12px 8px; border-bottom: 1px solid #2A3A6E">플레이어</th>
+<th scope="col" style="width: 20%; text-align: right; font-weight: 500; color: #A3ADCB; font-size: 12px; padding: 12px 8px; border-bottom: 1px solid #2A3A6E">최종 자산</th>
+<th scope="col" style="width: 15%; text-align: right; font-weight: 500; color: #A3ADCB; font-size: 12px; padding: 12px 8px; border-bottom: 1px solid #2A3A6E">수익률</th>
+<th scope="col" style="width: 15%; text-align: right; font-weight: 500; color: #A3ADCB; font-size: 12px; padding: 12px 16px 12px 8px; border-bottom: 1px solid #2A3A6E">기부액</th>
+</tr></thead>
+<tbody>
+<tr><td class="num disp" style="text-align: center; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; color: #A3ADCB">4</td><th scope="row" style="text-align: left; font-weight: 500; padding: 12px 8px; border-bottom: 1px solid #1C2A5A">존버맨<span style="color: #A3ADCB">#3355</span> <span style="font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid #56618A; color: #C9D0E6">주린이</span></th><td class="num" style="text-align: right; padding: 12px 8px; border-bottom: 1px solid #1C2A5A">[금액]</td><td class="num" style="text-align: right; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; color: #FF6B6B">[수익률]</td><td class="num" style="text-align: right; padding: 12px 16px 12px 8px; border-bottom: 1px solid #1C2A5A">[금액]</td></tr>
+<tr><td class="num disp" style="text-align: center; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; color: #FFDC8A; background: rgba(232,194,106,.12)">5</td><th scope="row" style="text-align: left; font-weight: 700; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; background: rgba(232,194,106,.12); color: #FFDC8A">강민<span style="color: #A3ADCB; font-weight: 400">#4821</span> <span style="font-size: 11px; color: #1A1405; background: #E8C26A; padding: 1px 8px; border-radius: 999px">나</span></th><td class="num" style="text-align: right; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; background: rgba(232,194,106,.12)">[금액]</td><td class="num" style="text-align: right; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; background: rgba(232,194,106,.12); color: #FF6B6B">[수익률]</td><td class="num" style="text-align: right; padding: 12px 16px 12px 8px; border-bottom: 1px solid #1C2A5A; background: rgba(232,194,106,.12)">[금액]</td></tr>
+<tr><td class="num disp" style="text-align: center; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; color: #A3ADCB">6</td><th scope="row" style="text-align: left; font-weight: 500; padding: 12px 8px; border-bottom: 1px solid #1C2A5A">코인러버<span style="color: #A3ADCB">#9012</span></th><td class="num" style="text-align: right; padding: 12px 8px; border-bottom: 1px solid #1C2A5A">[금액]</td><td class="num" style="text-align: right; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; color: #6FA8FF">[수익률]</td><td class="num" style="text-align: right; padding: 12px 16px 12px 8px; border-bottom: 1px solid #1C2A5A">[금액]</td></tr>
+<tr><td class="num disp" style="text-align: center; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; color: #A3ADCB">7</td><th scope="row" style="text-align: left; font-weight: 500; padding: 12px 8px; border-bottom: 1px solid #1C2A5A">배당좋아<span style="color: #A3ADCB">#2468</span></th><td class="num" style="text-align: right; padding: 12px 8px; border-bottom: 1px solid #1C2A5A">[금액]</td><td class="num" style="text-align: right; padding: 12px 8px; border-bottom: 1px solid #1C2A5A; color: #FF6B6B">[수익률]</td><td class="num" style="text-align: right; padding: 12px 16px 12px 8px; border-bottom: 1px solid #1C2A5A">[금액]</td></tr>
+</tbody>
+</table>
+<span style="font-size: 13px; color: #A3ADCB">게임이 끝나면 기록이 자동으로 올라감 · 한 사람당 가장 좋은 기록 하나만 표시</span>
+</section>
+
+<aside aria-label="친구 프로필" style="flex: 1 1 360px; min-width: 0; background: linear-gradient(160deg,#1B2A63,#111B3D); border: 1px solid #3A4C8A; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 13px; color: #A3ADCB">선택한 플레이어</span>
+<div style="display: flex; align-items: center; gap: 14px">
+<div class="disp" style="width: 64px; height: 64px; border-radius: 50%; background: #3A2A10; border: 3px solid #E8C26A; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #FFDC8A; flex: 0 0 auto">주</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span class="gold" style="align-self: flex-start; font-size: 12px; padding: 2px 10px; border-radius: 8px; color: #1A1405; font-weight: 700">전설 · 텐배거</span>
+<h2 class="disp" style="margin: 0; font-size: 26px">주식왕<span style="font-family: 'IBM Plex Sans KR', sans-serif; font-size: 15px; color: #A3ADCB">#1024</span></h2>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; border-top: 1px solid #2A3A6E; padding-top: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #A3ADCB">최고 자산</span><span class="disp num goldtext" style="font-size: 20px">[금액]</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #A3ADCB">최고 수익률</span><span class="disp num" style="font-size: 20px; color: #FF6B6B">[수익률]</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #A3ADCB">누적 기부</span><span class="disp num" style="font-size: 20px">[금액]</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #A3ADCB">업적</span><span class="disp num" style="font-size: 20px">21 / 40</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #A3ADCB">받은 칭호</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span class="gold" style="font-size: 12px; padding: 3px 10px; border-radius: 8px; color: #1A1405; font-weight: 700">텐배거</span>
+<span style="font-size: 12px; padding: 2px 10px; border-radius: 8px; border: 2px solid #B07CFF; background: #2A1748; color: #EBDDFF; font-weight: 700">폭락장 생존자</span>
+<span style="font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid #6FA8FF; background: #12305E; color: #D6E8FF">상한가 맛본 자</span>
+<span style="font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid #56618A; color: #C9D0E6">주린이</span>
+</div>
+</div>
+<div style="background: #0A1233; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+<span style="color: #A3ADCB">이 기록의 판</span>
+<span>시드 <span class="num" style="color: #FFDC8A">4821</span> · 버블이 일찍 터진 판 · 2035년 12월 종료</span>
+</div>
+<button type="button" style="min-height: 46px; border: 1px solid #E8C26A; border-radius: 12px; background: transparent; color: #FFDC8A; font: inherit; font-size: 15px; font-weight: 700">이 시드로 나도 해 보기</button>
+</aside>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

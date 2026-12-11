@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PC 처음 프로필 만들기</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070D24}
+a{color:#E8C26A}a:hover{color:#FFDC8A}
+.num{font-variant-numeric:tabular-nums}
+.disp{font-family:'Black Han Sans',sans-serif;font-weight:400}
+.goldtext{background:linear-gradient(180deg,#FFF1C8,#E8C26A 60%,#C79A3E);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #22337A 0%, #0A1233 50%, #070D24 100%); color: #EEF1FA; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column; align-items: center; padding: 48px 24px; box-sizing: border-box; gap: 24px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<div class="disp goldtext" style="font-size: 48px">모의주식</div>
+<span style="font-size: 16px; color: #C9D0E6">2025년 1월, 1,000만 원으로 시작하는 11년의 투자</span>
+</div>
+
+<section aria-label="프로필 만들기" style="width: 100%; max-width: 860px; box-sizing: border-box; background: #111B3D; border: 1px solid #3A4C8A; border-radius: 24px; padding: 30px 32px; display: flex; flex-wrap: wrap; gap: 32px">
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<h1 class="disp" style="margin: 0; font-size: 28px">프로필 만들기</h1>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #A3ADCB">닉네임
+<div style="display: flex; align-items: center; gap: 8px">
+<input type="text" value="강민" style="flex: 1 1 auto; min-height: 50px; border-radius: 12px; border: 1px solid #E8C26A; background: #070D24; color: #EEF1FA; padding: 0 14px; font: inherit; font-size: 17px">
+<span class="num" style="font-size: 17px; color: #A3ADCB">#4821</span>
+</div>
+<span style="font-size: 12px; color: #A3ADCB">뒤 번호는 자동으로 붙음</span>
+</label>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #A3ADCB">프로필 색</span>
+<div style="display: grid; grid-template-columns: repeat(7, 44px); gap: 10px">
+<button type="button" aria-label="금색" style="width: 44px; height: 44px; border-radius: 50%; border: 3px solid #FFFFFF; background: #E8C26A"></button>
+<button type="button" aria-label="빨강" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #E5484D"></button>
+<button type="button" aria-label="주황" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F2883A"></button>
+<button type="button" aria-label="노랑" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F5D547"></button>
+<button type="button" aria-label="연두" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #8FD14F"></button>
+<button type="button" aria-label="초록" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #3FB27F"></button>
+<button type="button" aria-label="하늘" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #4FC3E8"></button>
+<button type="button" aria-label="파랑" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #4C86E0"></button>
+<button type="button" aria-label="남색" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #3A4FB0"></button>
+<button type="button" aria-label="보라" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #9B6BEF"></button>
+<button type="button" aria-label="분홍" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F07AB8"></button>
+<button type="button" aria-label="회색" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #8892AE"></button>
+<button type="button" aria-label="직접 고르기" style="width: 44px; height: 44px; border-radius: 50%; border: 2px solid #EEF1FA; background: conic-gradient(#FF4D4D,#FFD24D,#6BFF6B,#4DD9FF,#6B6BFF,#FF4DFF,#FF4D4D); color: #070D24; font: inherit; font-size: 22px; font-weight: 700">+</button>
+</div>
+<div style="display: flex; gap: 12px; align-items: stretch; background: #070D24; border: 1px solid #2A3A6E; border-radius: 14px; padding: 12px">
+<div aria-hidden="true" style="position: relative; flex: 1 1 auto; height: 96px; border-radius: 8px; background: linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #FFF, #E8C26A)">
+<div style="position: absolute; left: 70%; top: 18%; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #FFF; box-shadow: 0 0 0 1px #000"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; width: 120px">
+<div aria-hidden="true" style="height: 14px; border-radius: 999px; background: linear-gradient(to right,#FF0000,#FFFF00,#00FF00,#00FFFF,#0000FF,#FF00FF,#FF0000)"></div>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #A3ADCB">색 코드<input type="text" value="#E8C26A" style="min-height: 36px; border-radius: 8px; border: 1px solid #2A3A6E; background: #111B3D; color: #EEF1FA; padding: 0 8px; font: inherit; font-size: 14px"></label>
+</div>
+</div>
+<span style="font-size: 12px; color: #A3ADCB">무지개 버튼을 누르면 그림판처럼 아무 색이나 고를 수 있음</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #A3ADCB">어떤 판으로 시작할까요</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button type="button" style="min-height: 64px; border: 2px solid #E8C26A; border-radius: 14px; background: rgba(232,194,106,.1); color: #EEF1FA; font: inherit; font-size: 15px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">무작위 판<span style="font-size: 12px; font-weight: 400; color: #A3ADCB">흐름이 매번 다름</span></button>
+<button type="button" style="min-height: 64px; border: 1px solid #2A3A6E; border-radius: 14px; background: transparent; color: #EEF1FA; font: inherit; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">시드 번호로<span style="font-size: 12px; color: #A3ADCB">친구와 같은 판</span></button>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 14px; color: #A3ADCB">미리보기</span>
+<div style="background: linear-gradient(160deg,#1B2A63,#0A1233); border: 1px solid #3A4C8A; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+<div class="disp" style="width: 84px; height: 84px; border-radius: 50%; background: #3A2A10; border: 3px solid #E8C26A; display: flex; align-items: center; justify-content: center; font-size: 38px; color: #FFDC8A">강</div>
+<span style="font-size: 12px; padding: 3px 12px; border-radius: 999px; border: 1px dashed #56618A; color: #A3ADCB">칭호 없음</span>
+<span class="disp" style="font-size: 26px">강민<span style="font-family: 'IBM Plex Sans KR', sans-serif; font-size: 15px; color: #A3ADCB">#4821</span></span>
+<span style="font-size: 13px; color: #A3ADCB">Lv.1 투자자</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+<div style="display: flex; justify-content: space-between"><span style="color: #A3ADCB">시작</span><span>2025년 1월</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #A3ADCB">시작 자금</span><span class="num">1,000만 원</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #A3ADCB">끝</span><span>2035년 12월</span></div>
+</div>
+</div>
+</section>
+
+<button type="button" style="width: 100%; max-width: 420px; min-height: 72px; border: 0; border-radius: 18px; background: linear-gradient(180deg,#FFE7A3 0%,#E8C26A 45%,#B8892F 100%); box-shadow: 0 0 0 2px #7A5A1C, 0 6px 0 #5E4414, 0 10px 28px rgba(232,194,106,.35); color: #2A1D05; font-family: 'Black Han Sans', sans-serif; font-size: 26px">게임 시작</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
