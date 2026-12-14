@@ -11,7 +11,9 @@ import {
 } from '../core/trade';
 import { openIpoOffers } from '../core/turn';
 import type { MarketSim } from '../engine/market';
-import { listAssets, tabOf, viewNow, type Ctx, type TradeTab } from './data';
+import { buildRecord, newRecordId } from '../net/record';
+import { flushQueue, pendingCount, pendingIds, queueRecord, type FlushResult } from '../net/upload';
+import { listAssets, summary, tabOf, viewNow, type Ctx, type TradeTab } from './data';
 import { money } from './format';
 import { modalHtml } from './modals';
 import { header, tabbar, type Route } from './parts';
@@ -42,6 +44,32 @@ export class App {
       if (e.key === 'Escape' && this.ui.modals.length) this.closeModal();
     };
     if (s.phase === 'finished') this.ui.modals.push({ kind: 'final' });
+    if (s.recordId) this.ui.upload = pendingIds().includes(s.recordId) ? 'waiting' : 'sent';
+    this.render();
+    // 결산 기록: 아직 대기열에 안 넣었으면 넣고, 지난번에 못 올린 게 있으면 다시 올린다
+    if (s.phase === 'finished' && !s.recordId) this.submitRecord();
+    else if (pendingCount() > 0) void flushQueue().then((r) => this.afterFlush(r, false));
+    window.addEventListener('online', () => {
+      if (pendingCount() > 0) void flushQueue().then((r) => this.afterFlush(r, false));
+    });
+  }
+
+  /** 최종 결산 기록을 대기열에 넣고 올린다 (한 판에 한 번) */
+  private submitRecord(): void {
+    const s = this.s;
+    if (s.phase !== 'finished' || s.recordId) return;
+    s.recordId = newRecordId(s);
+    const rec = buildRecord(s, this.sim.scenario.track, summary(this.ctx).net);
+    this.save();
+    this.ui.upload = 'sending';
+    void queueRecord(s.recordId, rec).then((r) => this.afterFlush(r, true));
+  }
+
+  private afterFlush(r: FlushResult, mine: boolean): void {
+    const id = this.s.recordId;
+    if (id) this.ui.upload = pendingIds().includes(id) ? 'waiting' : 'sent';
+    if (r.sent > 0) this.toast('결산 기록을 올렸어요');
+    else if (mine && r.left > 0) this.toast('지금은 기록을 못 올려서 기기에 보관함. 다음에 자동으로 다시 올림');
     this.render();
   }
 
@@ -380,7 +408,10 @@ export class App {
       this.ui.qty = '';
       this.ui.modals.push({ kind: 'month', log: res.log, newTitles: res.monthTitles, levelUp: res.levelUp });
       if (res.yearReport) this.ui.modals.push({ kind: 'year', report: res.yearReport, points: res.yearPoints, newTitles: res.yearTitles });
-      if (s.phase === 'finished') this.ui.modals.push({ kind: 'final' });
+      if (s.phase === 'finished') {
+        this.ui.modals.push({ kind: 'final' });
+        this.submitRecord();
+      }
       if (s.marginShort && s.loan > 0) this.toast(`담보 부족! 담보 비율이 ${Math.round(MARGIN.maintenance * 100)}% 아래`);
       this.ui.route = 'main';
       window.scrollTo(0, 0);

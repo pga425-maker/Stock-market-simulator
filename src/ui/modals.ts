@@ -81,7 +81,7 @@ ${titlesLine(m.newTitles)}
 <div class="inset" style="display:flex;flex-direction:column;gap:4px"><div class="kv"><span>기부 총액</span><span class="num">${money(s.donatedTotal)}</span></div><div class="kv"><span>받은 칭호</span><span class="num">${s.titles.length}개</span></div><div class="kv"><span>레벨</span><span class="num">Lv.${s.level}</span></div><div class="kv"><span>시드 번호</span><span class="num">${s.seed}</span></div></div>
 ${titleBadge(s.featuredTitle)}
 <div style="display:flex;flex-direction:column;gap:6px"><b>이번 판의 줄기: ${esc(TRACK_NAMES[rv.track as TrackId] ?? rv.track)}</b>${acts}<span class="muted" style="font-size:12px">AI 지수 과열선은 ${rv.overheatLine}였음</span></div>
-<span class="muted" style="font-size:13px">기록은 판이 끝나면 자동으로 올라감 (순위표는 다음 업데이트에서 열림)</span>
+<span class="muted" style="font-size:13px">${uploadNote(ui.upload)}</span>
 ${s.phase === 'finished' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-soft" data-action="infinite">무한 모드로 계속</button><button type="button" class="btn-solid" data-action="newgame-open">새 판 시작</button></div><span class="muted" style="font-size:12px">무한 모드 기록은 순위표에 올라가지 않음</span>` : ''}`;
     }
     case 'donate':
@@ -128,6 +128,13 @@ export function modalHtml(c: Ctx, ui: UiState): string {
   if (!m) return '';
   const wide = m.kind === 'year' || m.kind === 'final';
   return `<div class="modal-back" data-action="${m.kind === 'final' && c.s.phase === 'finished' ? '' : 'backdrop'}"><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${body(c, ui, m)}</div></div>`;
+}
+
+function uploadNote(u: UiState['upload']): string {
+  if (u === 'sending') return '결산 기록을 올리는 중… (순위표는 다음 업데이트에서 열림)';
+  if (u === 'sent') return '결산 기록을 올렸어요 (순위표는 다음 업데이트에서 열림)';
+  if (u === 'waiting') return '지금은 기록을 못 올려서 기기에 보관함. 다음에 게임을 열면 자동으로 다시 올림';
+  return '기록은 판이 끝나면 자동으로 올라감 (순위표는 다음 업데이트에서 열림)';
 }
 
 /** 새 칭호 이름 (창 바깥에서도 씀) */

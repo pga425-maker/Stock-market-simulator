@@ -34,11 +34,13 @@ export interface UiState {
   msg: { ok: boolean; text: string } | null;
   modals: Modal[];
   toast: string | null;
+  /** 최종 결산 기록 올리기 상태 */
+  upload: 'sending' | 'sent' | 'waiting' | null;
 }
 
 export function newUi(): UiState {
   return {
     route: 'main', tab: 'kr', sector: '전체', search: '', sel: null, phoneDetail: false,
-    side: 'buy', mode: 'now', qty: '', limit: '', lev: 1, amount: '', msg: null, modals: [], toast: null,
+    side: 'buy', mode: 'now', qty: '', limit: '', lev: 1, amount: '', msg: null, modals: [], toast: null, upload: null,
   };
 }

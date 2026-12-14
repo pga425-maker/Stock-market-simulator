@@ -198,6 +198,8 @@ export interface GameState {
   titles: string[];
   /** 대표 칭호 id */
   featuredTitle: string | null;
+  /** 최종 결산 기록을 올릴 때 쓰는 문서 번호. 결산 때 한 번 정해지고, 있으면 이미 올리기 대기열에 넣었다는 뜻 */
+  recordId?: string;
   goldenHand: GoldenHand;
   track: TrackStats;
 }
@@ -334,6 +336,7 @@ export function validateState(s: unknown): string[] {
   if (!isObj(s.skills) || !Object.values(s.skills).every(isNonNegInt)) p.push('skills');
   if (!Array.isArray(s.titles) || !s.titles.every((t) => typeof t === 'string')) p.push('titles');
   if (s.featuredTitle !== null && typeof s.featuredTitle !== 'string') p.push('featuredTitle');
+  if (s.recordId !== undefined && (typeof s.recordId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(s.recordId))) p.push('recordId');
   const g = s.goldenHand;
   if (!isObj(g) || !isNonNegInt(g.year) || !isNonNegInt(g.used) || typeof g.active !== 'boolean') p.push('goldenHand');
   const t = s.track;
