@@ -1,0 +1,81 @@
+/* 디자인 가이드 2번의 색을 변수로 둔다 */
+:root {
+  --bg: #070D24;
+  --bg-glow: radial-gradient(ellipse at 50% -10%, #1A2A66 0%, #0A1233 45%, #070D24 100%);
+  --surface: #111B3D;
+  --surface-2: #18244D;
+  --surface-hero: linear-gradient(160deg, #1B2A63, #111B3D);
+  --inset: #0A1233;
+  --border: #2A3A6E;
+  --border-strong: #3A4C8A;
+  --line: #1C2A5A;
+  --gold: #E8C26A;
+  --gold-light: #FFDC8A;
+  --text: #EEF1FA;
+  --text-2: #C9D0E6;
+  --muted: #A3ADCB;
+  --up: #FF6B6B;
+  --down: #6FA8FF;
+  --paper: #F1E9D6;
+  --ink: #1C1A17;
+  --stamp: #B3202A;
+  --font-body: 'IBM Plex Sans KR', system-ui, sans-serif;
+  --font-disp: 'Black Han Sans', 'IBM Plex Sans KR', sans-serif;
+  --font-paper: 'Noto Serif KR', serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+body { min-height: 100vh; background: var(--bg-glow); background-color: var(--bg); }
+
+.num { font-variant-numeric: tabular-nums; }
+.disp { font-family: var(--font-disp); font-weight: 400; }
+.goldtext {
+  background: linear-gradient(180deg, #FFF1C8, #E8C26A 60%, #C79A3E);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.btn-gold {
+  font-family: var(--font-disp);
+  font-size: 22px;
+  color: #2A1D05;
+  border: 0;
+  border-radius: 16px;
+  min-height: 56px;
+  padding: 0 32px;
+  cursor: pointer;
+  background: linear-gradient(180deg, #FFE7A3 0%, #E8C26A 45%, #B8892F 100%);
+  box-shadow: 0 0 0 2px #7A5A1C, 0 6px 0 #5E4414, 0 10px 28px rgba(232, 194, 106, .35);
+  transition: transform .08s, box-shadow .08s;
+}
+.btn-gold:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 2px #7A5A1C, 0 2px 0 #5E4414, 0 6px 18px rgba(232, 194, 106, .3);
+}
+
+.splash {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 48px 24px;
+  text-align: center;
+}
+.splash h1 { margin: 0; font-size: 56px; }
+.splash p { margin: 0; color: var(--text-2); font-size: 16px; }
+.splash small { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
