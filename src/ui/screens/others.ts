@@ -1,0 +1,64 @@
+// 스킬트리, 프로필(칭호 도감), 순위표 안내
+
+import { levelName, TIER_NAMES, TITLE_DEFS, THRESHOLDS, type Tier } from '../../core/progress';
+import { BRANCH_NAMES, canLearn, SKILL_DEFS, skillLevel, type Branch } from '../../core/skills';
+import { summary, type Ctx } from '../data';
+import { esc, money, pct } from '../format';
+import { avatar, tierBadge, titleBadge } from '../parts';
+
+export function skillsScreen(c: Ctx): string {
+  const s = c.s;
+  const branches = (Object.keys(BRANCH_NAMES) as Branch[]).map((b) => {
+    const rows = SKILL_DEFS.filter((d) => d.branch === b).map((d) => {
+      const lv = skillLevel(s, d.id);
+      const can = canLearn(s, d.id);
+      const pips = Array.from({ length: d.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
+      const why = !can.ok && lv < d.max && s.skillPoints > 0 ? `<span class="muted" style="font-size:12px">${esc(can.reason)}</span>` : '';
+      return `<div class="skill${lv >= d.max ? ' max' : ''}"><div class="kv"><b>${esc(d.name)}</b><span class="num muted">${lv}/${d.max}</span></div>
+<div class="pips" aria-label="${lv}/${d.max}">${pips}</div><span style="font-size:14px;color:var(--text-2)">${esc(d.desc)}</span>${why}
+<button type="button" class="btn-soft" data-action="learn" data-arg="${d.id}"${can.ok ? '' : ' disabled'}>${lv >= d.max ? '다 찍음' : '1포인트 찍기'}</button></div>`;
+    }).join('');
+    return `<section class="card"><h2>${BRANCH_NAMES[b]}</h2>${rows}</section>`;
+  }).join('');
+  return `<section class="card hero"><div class="kv" style="font-size:16px"><span>쓸 수 있는 스킬 포인트</span><span class="disp goldtext num" style="font-size:30px">${s.skillPoints}</span></div>
+<span class="muted" style="font-size:13px">스킬 포인트는 연말 결산 성적과 칭호를 얻을 때 받음. 황금손(그 달 수익 1.5배, 손실 0.8배)은 메인 화면 버튼으로 1년에 1번 쓸 수 있음</span></section>
+<div class="skill-grid">${branches}</div>`;
+}
+
+const TIERS: Tier[] = ['common', 'rare', 'hero', 'legend', 'myth'];
+
+export function profileScreen(c: Ctx): string {
+  const s = c.s;
+  const sm = summary(c);
+  const owned = new Set(s.titles);
+  const groups = TIERS.map((t) => {
+    const list = TITLE_DEFS.filter((d) => d.tier === t);
+    const cards = list.map((d) => {
+      const has = owned.has(d.id);
+      const di = d.donation ? Number(d.id.slice(3)) - 1 : -1;
+      const cond = d.donation ? `누적 기부 ${money(THRESHOLDS.donation[di] ?? 0)}` : d.cond;
+      return `<button type="button" class="tc${has ? '' : ' lock'}" data-action="feature" data-arg="${d.id}"${has ? ` aria-pressed="${s.featuredTitle === d.id}"` : ' disabled'} aria-label="${esc(d.name)} ${has ? '얻음' : '아직 못 얻음'}">${tierBadge(d.name, d.tier)}<span class="cond">${esc(cond)}</span></button>`;
+    }).join('');
+    const got = list.filter((d) => owned.has(d.id)).length;
+    return `<div style="display:flex;flex-direction:column;gap:8px"><div class="tier-lab muted">${TIER_NAMES[t]} <span class="num">${got}/${list.length}</span></div><div class="title-grid">${cards}</div></div>`;
+  }).join('');
+  return `<div class="row">
+<section class="card hero" style="flex:1 1 360px;flex-direction:row;align-items:center;gap:18px;flex-wrap:wrap">${avatar(s.profile.color, s.profile.nickname, 84)}
+<div style="display:flex;flex-direction:column;gap:6px;min-width:0">${titleBadge(s.featuredTitle)}<div style="font-size:24px;font-weight:700">${esc(s.profile.nickname)} <span class="muted num" style="font-size:16px">#${esc(s.profile.tag)}</span></div>
+<span class="lvname" style="color:var(--gold)">Lv.${s.level} ${esc(levelName(s.level))}</span></div></section>
+<section class="card" style="flex:1 1 320px"><h2>이번 판</h2>
+<div class="kv"><span>총자산</span><span class="num">${money(sm.net)}</span></div>
+<div class="kv"><span>수익률</span><span class="num ${sm.totalRate >= 0 ? 'up' : 'down'}">${pct(sm.totalRate)}</span></div>
+<div class="kv"><span>누적 기부</span><span class="num">${money(s.donatedTotal)}</span></div>
+<div class="kv"><span>시드 번호</span><span class="num">${s.seed}${s.seedMode === 'chosen' ? ' (직접 고름)' : ''}</span></div>
+<span class="muted" style="font-size:12px">친구가 같은 시드 번호로 시작하면 같은 시장 흐름으로 대결할 수 있음</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-soft" data-action="donate-open">기부하기</button><button type="button" class="btn-soft" data-action="newgame-open">새 판 시작</button></div></section></div>
+<section class="card"><h2>칭호 도감 <span class="muted num" style="font-size:14px;font-weight:400">${s.titles.length}/${TITLE_DEFS.length}</span></h2>
+<span class="muted" style="font-size:13px">얻은 칭호를 누르면 대표 칭호로 이름 위에 붙음</span>${groups}</section>`;
+}
+
+export function rankingScreen(): string {
+  return `<section class="card hero" style="align-items:flex-start"><h2>순위표</h2>
+<p style="margin:0;color:var(--text-2)">판이 끝나면 기록이 자동으로 올라감. 친구들 기록과 비교하는 순위표는 다음 업데이트에서 열림.</p>
+<span class="muted" style="font-size:13px">올라가는 것: 닉네임, 번호, 프로필 색, 칭호, 최종 자산, 수익률, 기부 총액, 시드 번호. 다른 개인 정보는 받지 않음. 무한 모드 기록은 올라가지 않음</span></section>`;
+}
