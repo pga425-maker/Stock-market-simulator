@@ -112,7 +112,7 @@ export interface YearReport {
 
 /** 지난 달에 일어난 일 (메인 화면 알림용) */
 export interface MonthNotice {
-  kind: 'fill' | 'cancel' | 'dividend' | 'interest' | 'loan' | 'margin_call' | 'forced_sale' | 'split' | 'delist' | 'default' | 'ipo' | 'tax';
+  kind: 'fill' | 'cancel' | 'dividend' | 'interest' | 'loan' | 'margin_call' | 'forced_sale' | 'split' | 'delist' | 'default' | 'ipo' | 'tax' | 'bonus' | 'title';
   text: string;
   assetId?: string;
 }
@@ -128,6 +128,28 @@ export interface MonthLog {
   interest: number;
   loanInterest: number;
   forcedSale: boolean;
+}
+
+/** 칭호 판정에 필요한 기록 */
+export interface TrackStats {
+  /** 빚투를 한 번이라도 했는지 */
+  everLeveraged: boolean;
+  /** 평균 단가보다 싸게 더 산 종목 (물타기) */
+  averagedDown: string[];
+  /** 이번 달 산 종목과 산 가격 (달 끝에 오르내림 판정) */
+  monthBuys: { id: string; price: number }[];
+  /** 산 종목이 다음 달 말에 떨어진 연속 횟수 */
+  buyFallStreak: number;
+  /** 공포·탐욕 20 이하일 때 산 종목과 가격 */
+  fearBuys: { id: string; price: number }[];
+}
+
+export interface GoldenHand {
+  /** 사용 횟수를 센 해 */
+  year: number;
+  used: number;
+  /** 이번 달에 켜 둠 */
+  active: boolean;
 }
 
 export interface GameState {
@@ -176,6 +198,8 @@ export interface GameState {
   titles: string[];
   /** 대표 칭호 id */
   featuredTitle: string | null;
+  goldenHand: GoldenHand;
+  track: TrackStats;
 }
 
 export interface NewGameOptions {
@@ -219,10 +243,16 @@ export function createNewGame(opts: NewGameOptions): GameState {
     skills: {},
     titles: [],
     featuredTitle: null,
+    goldenHand: { year: 2025, used: 0, active: false },
+    track: newTrack(),
   };
   const problems = validateState(state);
   if (problems.length > 0) throw new Error(`새 게임 값이 잘못됨: ${problems.join(', ')}`);
   return state;
+}
+
+export function newTrack(): TrackStats {
+  return { everLeveraged: false, averagedDown: [], monthBuys: [], buyFallStreak: 0, fearBuys: [] };
 }
 
 export function newLedger(year: number, startAssets: number): YearLedger {
@@ -304,6 +334,11 @@ export function validateState(s: unknown): string[] {
   if (!isObj(s.skills) || !Object.values(s.skills).every(isNonNegInt)) p.push('skills');
   if (!Array.isArray(s.titles) || !s.titles.every((t) => typeof t === 'string')) p.push('titles');
   if (s.featuredTitle !== null && typeof s.featuredTitle !== 'string') p.push('featuredTitle');
+  const g = s.goldenHand;
+  if (!isObj(g) || !isNonNegInt(g.year) || !isNonNegInt(g.used) || typeof g.active !== 'boolean') p.push('goldenHand');
+  const t = s.track;
+  if (!isObj(t) || typeof t.everLeveraged !== 'boolean' || !Array.isArray(t.averagedDown) || !Array.isArray(t.monthBuys)
+    || !isNonNegInt(t.buyFallStreak) || !Array.isArray(t.fearBuys)) p.push('track');
   return p;
 }
 

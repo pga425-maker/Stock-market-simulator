@@ -23,7 +23,7 @@ const amountField = (ui: UiState, label: string, hint: string) =>
 
 const NOTICE_KIND: Record<string, string> = {
   fill: '체결', cancel: '취소', dividend: '배당', interest: '이자', loan: '대출', margin_call: '담보 부족',
-  forced_sale: '반대매매', split: '분할', delist: '상장폐지', default: '부도', ipo: '공모주', tax: '세금',
+  forced_sale: '반대매매', split: '분할', delist: '상장폐지', default: '부도', ipo: '공모주', tax: '세금', bonus: '스킬', title: '칭호',
 };
 
 function body(c: Ctx, ui: UiState, m: Modal): string {
@@ -60,7 +60,7 @@ ${g.kr ? `<div class="kv"><span>대주주 양도세 (국내)</span><span class="
 <div class="kv"><span>해외 주식 양도세 (250만 원 공제 뒤 22%)</span><span class="num">${won(g.us)}</span></div>
 ${g.coin ? `<div class="kv"><span>코인 과세</span><span class="num">${won(g.coin)}</span></div>` : ''}
 ${g.gold ? `<div class="kv"><span>금 과세</span><span class="num">${won(g.gold)}</span></div>` : ''}
-<div class="kv"><span>기부 세액공제</span><span class="num up">-${won(r.donationCredit)}</span></div>
+${r.donationCredit ? `<div class="kv"><span>기부 세액공제</span><span class="num up">-${won(r.donationCredit)}</span></div>` : ''}
 <div class="kv" style="font-weight:700"><span>낸 양도세</span><span class="num">${won(r.taxPaid)}</span></div>
 <div class="kv"><span>1년 동안 떼인 세금 (배당·이자 ${TAX.interestDividend * 100}%)</span><span class="num">${won(l.withheld)}</span></div>
 <div class="kv"><span>증권거래세</span><span class="num">${won(l.txTax)}</span></div>

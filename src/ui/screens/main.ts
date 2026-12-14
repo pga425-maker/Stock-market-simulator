@@ -1,6 +1,7 @@
 // 메인 화면: 신문 1면, 총자산, AI 지수, 이벤트, 다음 달로, 그래프, 보유 종목, 일정, 칭호 막대
 
 import { formatYearMonth, LAST_MONTH_INDEX, LAST_REAL_MONTH_INDEX, toYearMonth } from '../../core/calendar';
+import { goldenHandLeft } from '../../core/awards';
 import { titleGoals } from '../../core/progress';
 import { rumorHint, skillLevel } from '../../core/skills';
 import { START_CASH } from '../../core/state';
@@ -85,6 +86,16 @@ function eventCard(c: Ctx): string {
   return '';
 }
 
+function goldenCard(c: Ctx): string {
+  const s = c.s;
+  if (s.phase === 'finished') return '';
+  const on = s.goldenHand.active;
+  const left = goldenHandLeft(s);
+  return `<section class="card${on ? ' goldline' : ''}" aria-label="황금손" style="flex-direction:row;align-items:center;gap:14px;flex-wrap:wrap">
+<div style="flex:1 1 180px;display:flex;flex-direction:column;gap:2px"><h2>${on ? '<span class="goldtext">황금손 켜짐</span>' : '황금손'}</h2><span class="muted" style="font-size:13px">쓴 달만 수익 1.5배, 손실 0.8배 · 올해 ${on ? '이번 달 사용 중' : `${left}번 남음`}</span></div>
+<button type="button" class="${on ? 'btn-soft' : 'btn-line'}" data-action="golden"${!on && left <= 0 ? ' disabled' : ''} aria-pressed="${on}">${on ? '끄기' : '이번 달에 쓰기'}</button></section>`;
+}
+
 function nextButton(c: Ctx): string {
   const s = c.s;
   if (s.phase === 'finished') {
@@ -108,7 +119,7 @@ function bestWorst(c: Ctx): string {
   const best = items[0];
   const worst = items.length > 1 ? items.at(-1) : undefined;
   return `<section class="card" aria-label="지난달 정리"><h2>지난달 정리</h2>
-${items.length ? row(best, best && best.ch >= 0 ? 'up' : 'down') + (worst ? row(worst, worst.ch >= 0 ? 'up' : 'down') : '') : '<span class="muted">들고 있는 종목이 없음</span>'}
+${items.length ? row(best, best && best.ch >= 0 ? 'up' : 'down') + (worst ? row(worst, worst.ch >= 0 ? 'up' : 'down') : '') : `<span class="muted">${Object.keys(c.s.holdings).length ? '한 달이 지나면 오르내림이 보임' : '들고 있는 종목이 없음'}</span>`}
 <div class="inset" style="display:flex;flex-direction:column;gap:6px">
 <div class="kv"><span>낸 수수료·환전 비용</span><span class="num">${money(lm?.fees ?? 0)}</span></div>
 <div class="kv"><span>낸 세금</span><span class="num">${money(lm?.taxes ?? 0)}</span></div>
@@ -186,7 +197,7 @@ export function mainScreen(c: Ctx): string {
   const hist = [START_CASH, ...s.assetHistory];
   return `${alertBanner(c)}
 <div class="row">${paper(c)}
-<div class="side">${assetCard(c)}${aiCard(c)}${eventCard(c)}${nextButton(c)}</div></div>
+<div class="side">${assetCard(c)}${aiCard(c)}${eventCard(c)}${goldenCard(c)}${nextButton(c)}</div></div>
 <div class="grid3">
 <section class="card span2" aria-label="총자산 흐름"><h2>총자산 흐름</h2>${lineChart(hist, { label: `총자산 흐름, 지금 ${money(hist.at(-1)!)}` })}
 <div class="legend"><span>2025년 1월 1,000만 원에서 시작</span>${s.loan > 0 ? `<span>빚투 대출 ${money(s.loan)}</span>` : ''}</div></section>

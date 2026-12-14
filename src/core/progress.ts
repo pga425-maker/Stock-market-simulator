@@ -1,4 +1,4 @@
-// 레벨, 칭호, 스킬 정의 (얻는 조건 판정은 titles.ts, 스킬 효과는 skills.ts)
+// 레벨, 칭호 정의 (얻는 조건 판정은 awards.ts, 스킬은 skills.ts)
 
 export type Tier = 'common' | 'rare' | 'hero' | 'legend' | 'myth';
 
@@ -70,10 +70,10 @@ export const xpForNext = (level: number): number => 100 + (level - 1) * 60;
 
 /** 레벨 이름 */
 export function levelName(level: number): string {
-  if (level >= 40) return '전설의 투자자';
-  if (level >= 30) return '큰손';
-  if (level >= 20) return '고수';
-  if (level >= 10) return '투자자';
+  if (level >= 18) return '전설의 투자자';
+  if (level >= 14) return '큰손';
+  if (level >= 10) return '고수';
+  if (level >= 5) return '투자자';
   return '새내기';
 }
 

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame, validateState, type GameState } from '../src/core/state';
 import { buy, depositIn, donate, maxBuyQty, placeOrder, quoteSell, sell, subscribeIpo, netAssets, type MarketView } from '../src/core/trade';
 import { advanceMonth, viewAt, type MarketSource } from '../src/core/turn';
+import { goldenHandLeft, onAction, runMonth, toggleGoldenHand } from '../src/core/awards';
+import { getMods } from '../src/core/mods';
+import { canLearn, learnSkill, rumorHint } from '../src/core/skills';
 import { bigHolderTax, computeYearTax, donationCreditOf } from '../src/core/tax';
 import { newLedger } from '../src/core/state';
 import type { AssetDef, Bar, GameEvent, MonthResult, TaxPolicy } from '../src/engine/types';
@@ -327,5 +330,87 @@ describe('한 달 진행', () => {
     expect(s.ledger.year).toBe(2026);
     expect(s.donatedTotal).toBe(1_000_000);
     expect(netAssets(s, viewAt(src, 12))).toBe(s.assetHistory[11]);
+  });
+});
+
+describe('스킬, 레벨, 칭호', () => {
+  it('스킬 찍기: 포인트가 있어야 하고, 먼저 찍을 스킬이 있고, 끝이 있음', () => {
+    const s = game();
+    expect(canLearn(s, 'fee_cut').ok).toBe(false);
+    s.skillPoints = 10;
+    expect(learnSkill(s, 'golden_hand_plus').ok).toBe(false);
+    for (let i = 0; i < 3; i++) expect(learnSkill(s, 'fee_cut').ok).toBe(true);
+    expect(learnSkill(s, 'fee_cut').ok).toBe(false);
+    expect(s.skillPoints).toBe(7);
+    expect(getMods(s).feeDiscount).toBeCloseTo(0.45);
+  });
+
+  it('수익 감각: 이익의 2%씩 더 받음, 손해일 땐 없음', () => {
+    const src = fakeSource({ K1: 10_000 }, [month({ K1: flat(10_000) })]);
+    const s = game();
+    s.skills.profit_boost = 5;
+    buy(s, viewAt(src, 0), 'K1', 100);
+    const v2 = { ...viewAt(src, 0), priceKRW: { K1: 20_000 } };
+    const r = sell(s, v2, 'K1', 100);
+    expect(r.ok && r.bonus).toBe(Math.round((r.ok ? r.gain! : 0) * 0.1));
+  });
+
+  it('황금손: 1년 1번 (스킬로 2번), 그 달 수익 1.5배, 끄면 돌려받음', () => {
+    const src = fakeSource({ K1: 10_000 }, [month({ K1: [10_000, 10_000, 10_000, 10_000, 20_000] }), month({ K1: flat(20_000) })]);
+    const s = game();
+    expect(goldenHandLeft(s)).toBe(1);
+    expect(toggleGoldenHand(s).ok).toBe(true);
+    expect(toggleGoldenHand(s)).toEqual({ ok: true, active: false });
+    expect(goldenHandLeft(s)).toBe(1);
+    toggleGoldenHand(s);
+    expect(toggleGoldenHand({ ...s, goldenHand: { ...s.goldenHand, active: false } }).ok).toBe(false);
+    buy(s, viewAt(src, 0), 'K1', 500);
+    const before = netAssets(s, viewAt(src, 0));
+    const res = runMonth(s, src);
+    const gainNoBonus = 500 * 10_000;
+    const after = netAssets(s, viewAt(src, 1));
+    expect(after - before).toBe(gainNoBonus + gainNoBonus / 2);
+    expect(res.log.notices.some((n) => n.kind === 'bonus')).toBe(true);
+    expect(s.goldenHand.active).toBe(false);
+    expect(s.titles).toContain('golden_hand');
+    s.skills.golden_hand_plus = 1;
+    expect(goldenHandLeft(s)).toBe(1);
+  });
+
+  it('급락 방패: 10% 넘게 떨어진 만큼의 일부를 돌려받음', () => {
+    const src = fakeSource({ K1: 10_000 }, [month({ K1: [10_000, 9_000, 8_000, 7_000, 7_000] })]);
+    const s = game();
+    s.skills.crash_guard = 3;
+    buy(s, viewAt(src, 0), 'K1', 500);
+    const cash = s.cash;
+    runMonth(s, src);
+    // 500만 → 350만: 10% 선(450만)을 넘은 100만 원의 30%
+    expect(s.cash - cash).toBe(300_000);
+  });
+
+  it('칭호: 첫 매수·코인·첫 수익·기부 칭호, 레벨과 스킬 포인트', () => {
+    const s = game();
+    const k = DEFS[0]!;
+    expect(onAction(s, { kind: 'buy', assetId: 'K1', def: k })).toEqual(['first_buy']);
+    expect(onAction(s, { kind: 'buy', assetId: 'C1', def: DEFS[3]! })).toEqual(['coin_start']);
+    expect(onAction(s, { kind: 'sell', assetId: 'K1', def: k, gain: 100, cost: 1000 })).toEqual(['first_profit']);
+    s.track.averagedDown.push('K1');
+    expect(onAction(s, { kind: 'sell', assetId: 'K1', def: k, gain: 9_000, cost: 1000 })).toEqual(['averaging_down', 'ten_bagger']);
+    s.donatedTotal = 10_000_000;
+    expect(onAction(s, { kind: 'donate' })).toEqual(['first_donation', 'don1', 'don2']);
+    expect(s.featuredTitle).toBe('first_buy');
+    expect(s.level).toBeGreaterThan(1);
+    expect(s.skillPoints).toBe(1 + 2 + 1); // 물타기(희귀) 1 + 텐배거(전설) 2 + 나눔 실천가(희귀) 1
+    expect(validateState(s)).toEqual([]);
+  });
+
+  it('찌라시 감별: 스킬 없으면 힌트 없음, 같은 판이면 같은 힌트', () => {
+    const s = game();
+    const r = { truth: true, targetMonth: 30, text: '소문' };
+    expect(rumorHint(s, r, 0)).toBeNull();
+    s.skills.rumor_sense = 4;
+    const h = rumorHint(s, r, 0)!;
+    expect(h.accuracy).toBeLessThan(1);
+    expect(rumorHint(s, r, 0)).toEqual(h);
   });
 });

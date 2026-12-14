@@ -1,14 +1,15 @@
 // 게임 화면 전체를 다루는 곳: 화면 그리기, 버튼 처리, 다음 달 진행, 자동 저장
 
 import { MARGIN } from '../core/config';
-import { afterMonth, onAction } from '../core/awards';
+import { onAction, runMonth, toggleGoldenHand } from '../core/awards';
+import { titleDef } from '../core/progress';
 import { saveGame, type KeyValueStorage } from '../core/save';
 import { learnSkill } from '../core/skills';
 import type { GameState } from '../core/state';
 import {
   buy, cancelOrder, depositIn, depositOut, donate, marginEligible, placeOrder, repayLoan, sell, subscribeIpo,
 } from '../core/trade';
-import { advanceMonth, openIpoOffers } from '../core/turn';
+import { openIpoOffers } from '../core/turn';
 import type { MarketSim } from '../engine/market';
 import { listAssets, tabOf, viewNow, type Ctx, type TradeTab } from './data';
 import { money } from './format';
@@ -240,11 +241,11 @@ export class App {
         const r = donate(s, v);
         if (!r.ok) ui.msg = { ok: false, text: v > s.cash ? '현금이 모자람' : '금액을 넣어 주세요' };
         else {
-          onAction(s, { kind: 'donate' });
+          const t = onAction(s, { kind: 'donate' });
           this.save();
           ui.modals.shift();
           ui.amount = '';
-          this.toast(`${money(v)} 기부함. 고마워요`);
+          this.toast(`${money(v)} 기부함. 고마워요${t.length ? ` · 새 칭호: ${t.map((x) => titleDef(x)?.name ?? x).join(', ')}` : ''}`);
         }
         break;
       }
@@ -291,6 +292,15 @@ export class App {
         else this.save();
         break;
       }
+      case 'golden': {
+        const r = toggleGoldenHand(s);
+        if (!r.ok) this.toast(r.reason);
+        else {
+          this.save();
+          this.toast(r.active ? '황금손 켜짐! 이번 달 수익 1.5배, 손실 0.8배' : '황금손 끔 (횟수 돌려받음)');
+        }
+        break;
+      }
       case 'feature':
         if (s.titles.includes(arg)) {
           s.featuredTitle = s.featuredTitle === arg ? null : arg;
@@ -304,6 +314,10 @@ export class App {
         return;
     }
     this.render();
+  }
+
+  private titleToast(ids: string[]): void {
+    if (ids.length) this.toast(`새 칭호: ${ids.map((x) => titleDef(x)?.name ?? x).join(', ')}`);
   }
 
   private resetOrder(): void {
@@ -337,13 +351,13 @@ export class App {
     if (ui.side === 'buy') {
       const r = buy(s, v, id, qty, lev);
       if (!r.ok) { ui.msg = { ok: false, text: r.reason }; return; }
-      onAction(s, { kind: 'buy', assetId: id, def: d });
+      this.titleToast(onAction(s, { kind: 'buy', assetId: id, def: d }));
       ui.msg = { ok: true, text: `${money(r.amount)}어치 삼${lev > 1 ? ` (빚투 ${lev}배)` : ''}` };
     } else {
       const r = sell(s, v, id, qty);
       if (!r.ok) { ui.msg = { ok: false, text: r.reason }; return; }
-      onAction(s, { kind: 'sell', assetId: id, def: d, gain: r.gain ?? 0 });
-      ui.msg = { ok: true, text: `${money(r.amount)}어치 팜 · 손익 ${(r.gain ?? 0) >= 0 ? '+' : ''}${money(r.gain ?? 0)}` };
+      this.titleToast(onAction(s, { kind: 'sell', assetId: id, def: d, gain: r.gain ?? 0, cost: r.cost ?? 0 }));
+      ui.msg = { ok: true, text: `${money(r.amount)}어치 팜 · 손익 ${(r.gain ?? 0) >= 0 ? '+' : ''}${money(r.gain ?? 0)}${r.bonus ? ` · 수익 감각 +${money(r.bonus)}` : ''}` };
     }
     ui.qty = '';
     this.save();
@@ -357,16 +371,15 @@ export class App {
     this.busy = true;
     try {
       const s = this.s;
-      const levelBefore = s.level;
-      const res = advanceMonth(s, this.sim);
-      const aw = afterMonth(s, this.sim, res);
+      const spans = this.sim.scenario.acts.filter((a) => a.act === 'act3').map((a) => ({ start: a.start, end: a.end }));
+      const res = runMonth(s, this.sim, spans);
       this.sim.dropOldBars(s.monthIndex - 4);
       this.save();
       this.ui.modals = [];
       this.ui.msg = null;
       this.ui.qty = '';
-      this.ui.modals.push({ kind: 'month', log: res.log, newTitles: aw.monthTitles, levelUp: s.level - levelBefore });
-      if (res.yearReport) this.ui.modals.push({ kind: 'year', report: res.yearReport, points: aw.yearPoints, newTitles: aw.yearTitles });
+      this.ui.modals.push({ kind: 'month', log: res.log, newTitles: res.monthTitles, levelUp: res.levelUp });
+      if (res.yearReport) this.ui.modals.push({ kind: 'year', report: res.yearReport, points: res.yearPoints, newTitles: res.yearTitles });
       if (s.phase === 'finished') this.ui.modals.push({ kind: 'final' });
       if (s.marginShort && s.loan > 0) this.toast(`담보 부족! 담보 비율이 ${Math.round(MARGIN.maintenance * 100)}% 아래`);
       this.ui.route = 'main';

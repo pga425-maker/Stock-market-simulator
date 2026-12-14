@@ -159,6 +159,10 @@ export interface TradeResult {
   gain?: number;
   /** 체결 금액 (원) */
   amount: number;
+  /** 수익 감각 스킬로 더 받은 돈 */
+  bonus?: number;
+  /** 판 몫의 산 값 */
+  cost?: number;
 }
 
 export function buy(s: GameState, view: MarketView, id: string, qty: number, leverage: Leverage = 1, price?: number): TradeResult | Fail {
@@ -167,6 +171,10 @@ export function buy(s: GameState, view: MarketView, id: string, qty: number, lev
   s.cash -= q.cash;
   s.loan += q.loan;
   const h = s.holdings[id];
+  // 칭호 판정용 기록
+  if (q.loan > 0) s.track.everLeveraged = true;
+  if (h && h.qty > 0 && q.unitPrice < (h.costBasis / h.qty) * unitsOf(view.def(id)!) && !s.track.averagedDown.includes(id)) s.track.averagedDown.push(id);
+  if (s.track.monthBuys.length < 60) s.track.monthBuys.push({ id, price: q.unitPrice });
   if (h) {
     h.qty += qty;
     h.costBasis += q.total;
@@ -239,6 +247,9 @@ export function sell(s: GameState, view: MarketView, id: string, qty: number, pr
   h.costBasis -= q.cost;
   if (h.qty === 0) delete s.holdings[id];
   s.cash += q.net;
+  // 수익 감각 스킬: 이익의 몇 %를 더 받음 (게임 보너스라 세금 없음)
+  const bonus = q.gain > 0 ? Math.round(q.gain * getMods(s).profitBonus) : 0;
+  s.cash += bonus;
   recordGain(s, d, id, q.gain);
   s.ledger.fees += q.fee;
   s.ledger.fxFees += q.fxFee;
@@ -247,7 +258,7 @@ export function sell(s: GameState, view: MarketView, id: string, qty: number, pr
   s.turnCosts.fees += q.fee + q.fxFee;
   s.turnCosts.taxes += q.txTax + q.withheld;
   repayFromCash(s);
-  return { ok: true, fees: q.fee + q.fxFee, taxes: q.txTax + q.withheld, gain: q.gain, amount: q.gross };
+  return { ok: true, fees: q.fee + q.fxFee, taxes: q.txTax + q.withheld, gain: q.gain, amount: q.gross, bonus, cost: q.cost };
 }
 
 /** 양도세 계산용으로 실현 손익을 장부에 적는다 */
