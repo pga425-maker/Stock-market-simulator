@@ -1,0 +1,973 @@
+{
+ "_note": "게임 종목 목록. 종목을 늘리려면 여기에 한 줄 추가하고 scripts/fetch_real_data.py를 다시 돌린다",
+ "assets": [
+  {
+   "id": "KR005930",
+   "name": "삼성전자",
+   "kind": "kr_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_kr": "005930"
+   }
+  },
+  {
+   "id": "KR000660",
+   "name": "SK하이닉스",
+   "kind": "kr_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_kr": "000660"
+   }
+  },
+  {
+   "id": "KR042700",
+   "name": "한미반도체",
+   "kind": "kr_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_kr": "042700"
+   }
+  },
+  {
+   "id": "KR018260",
+   "name": "삼성에스디에스",
+   "kind": "kr_stock",
+   "sector": "AI·소프트웨어",
+   "source": {
+    "naver_kr": "018260"
+   }
+  },
+  {
+   "id": "KR022100",
+   "name": "포스코DX",
+   "kind": "kr_stock",
+   "sector": "AI·소프트웨어",
+   "source": {
+    "naver_kr": "022100"
+   }
+  },
+  {
+   "id": "KR307950",
+   "name": "현대오토에버",
+   "kind": "kr_stock",
+   "sector": "AI·소프트웨어",
+   "source": {
+    "naver_kr": "307950"
+   }
+  },
+  {
+   "id": "KR267260",
+   "name": "HD현대일렉트릭",
+   "kind": "kr_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_kr": "267260"
+   }
+  },
+  {
+   "id": "KR010120",
+   "name": "LS ELECTRIC",
+   "kind": "kr_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_kr": "010120"
+   }
+  },
+  {
+   "id": "KR298040",
+   "name": "효성중공업",
+   "kind": "kr_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_kr": "298040"
+   }
+  },
+  {
+   "id": "KR001440",
+   "name": "대한전선",
+   "kind": "kr_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_kr": "001440"
+   }
+  },
+  {
+   "id": "KR034020",
+   "name": "두산에너빌리티",
+   "kind": "kr_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_kr": "034020"
+   }
+  },
+  {
+   "id": "KR015760",
+   "name": "한국전력",
+   "kind": "kr_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_kr": "015760"
+   }
+  },
+  {
+   "id": "KR005380",
+   "name": "현대차",
+   "kind": "kr_stock",
+   "sector": "자동차",
+   "source": {
+    "naver_kr": "005380"
+   }
+  },
+  {
+   "id": "KR000270",
+   "name": "기아",
+   "kind": "kr_stock",
+   "sector": "자동차",
+   "source": {
+    "naver_kr": "000270"
+   }
+  },
+  {
+   "id": "KR012330",
+   "name": "현대모비스",
+   "kind": "kr_stock",
+   "sector": "자동차",
+   "source": {
+    "naver_kr": "012330"
+   }
+  },
+  {
+   "id": "KR207940",
+   "name": "삼성바이오로직스",
+   "kind": "kr_stock",
+   "sector": "바이오",
+   "source": {
+    "naver_kr": "207940"
+   }
+  },
+  {
+   "id": "KR068270",
+   "name": "셀트리온",
+   "kind": "kr_stock",
+   "sector": "바이오",
+   "source": {
+    "naver_kr": "068270"
+   }
+  },
+  {
+   "id": "KR128940",
+   "name": "한미약품",
+   "kind": "kr_stock",
+   "sector": "바이오",
+   "source": {
+    "naver_kr": "128940"
+   }
+  },
+  {
+   "id": "KR000100",
+   "name": "유한양행",
+   "kind": "kr_stock",
+   "sector": "바이오",
+   "source": {
+    "naver_kr": "000100"
+   }
+  },
+  {
+   "id": "KR028300",
+   "name": "HLB",
+   "kind": "kr_stock",
+   "sector": "바이오",
+   "source": {
+    "naver_kr": "028300"
+   }
+  },
+  {
+   "id": "KR259960",
+   "name": "크래프톤",
+   "kind": "kr_stock",
+   "sector": "게임",
+   "source": {
+    "naver_kr": "259960"
+   }
+  },
+  {
+   "id": "KR036570",
+   "name": "엔씨소프트",
+   "kind": "kr_stock",
+   "sector": "게임",
+   "source": {
+    "naver_kr": "036570"
+   }
+  },
+  {
+   "id": "KR251270",
+   "name": "넷마블",
+   "kind": "kr_stock",
+   "sector": "게임",
+   "source": {
+    "naver_kr": "251270"
+   }
+  },
+  {
+   "id": "KR105560",
+   "name": "KB금융",
+   "kind": "kr_stock",
+   "sector": "금융",
+   "source": {
+    "naver_kr": "105560"
+   }
+  },
+  {
+   "id": "KR055550",
+   "name": "신한지주",
+   "kind": "kr_stock",
+   "sector": "금융",
+   "source": {
+    "naver_kr": "055550"
+   }
+  },
+  {
+   "id": "KR086790",
+   "name": "하나금융지주",
+   "kind": "kr_stock",
+   "sector": "금융",
+   "source": {
+    "naver_kr": "086790"
+   }
+  },
+  {
+   "id": "KR006800",
+   "name": "미래에셋증권",
+   "kind": "kr_stock",
+   "sector": "금융",
+   "source": {
+    "naver_kr": "006800"
+   }
+  },
+  {
+   "id": "KR009540",
+   "name": "HD한국조선해양",
+   "kind": "kr_stock",
+   "sector": "조선·방산",
+   "source": {
+    "naver_kr": "009540"
+   }
+  },
+  {
+   "id": "KR329180",
+   "name": "HD현대중공업",
+   "kind": "kr_stock",
+   "sector": "조선·방산",
+   "source": {
+    "naver_kr": "329180"
+   }
+  },
+  {
+   "id": "KR042660",
+   "name": "한화오션",
+   "kind": "kr_stock",
+   "sector": "조선·방산",
+   "source": {
+    "naver_kr": "042660"
+   }
+  },
+  {
+   "id": "KR012450",
+   "name": "한화에어로스페이스",
+   "kind": "kr_stock",
+   "sector": "조선·방산",
+   "source": {
+    "naver_kr": "012450"
+   }
+  },
+  {
+   "id": "KR064350",
+   "name": "현대로템",
+   "kind": "kr_stock",
+   "sector": "조선·방산",
+   "source": {
+    "naver_kr": "064350"
+   }
+  },
+  {
+   "id": "KR373220",
+   "name": "LG에너지솔루션",
+   "kind": "kr_stock",
+   "sector": "2차전지",
+   "source": {
+    "naver_kr": "373220"
+   }
+  },
+  {
+   "id": "KR006400",
+   "name": "삼성SDI",
+   "kind": "kr_stock",
+   "sector": "2차전지",
+   "source": {
+    "naver_kr": "006400"
+   }
+  },
+  {
+   "id": "KR247540",
+   "name": "에코프로비엠",
+   "kind": "kr_stock",
+   "sector": "2차전지",
+   "source": {
+    "naver_kr": "247540"
+   }
+  },
+  {
+   "id": "KR005490",
+   "name": "POSCO홀딩스",
+   "kind": "kr_stock",
+   "sector": "2차전지",
+   "source": {
+    "naver_kr": "005490"
+   }
+  },
+  {
+   "id": "KR035420",
+   "name": "NAVER",
+   "kind": "kr_stock",
+   "sector": "인터넷",
+   "source": {
+    "naver_kr": "035420"
+   }
+  },
+  {
+   "id": "KR035720",
+   "name": "카카오",
+   "kind": "kr_stock",
+   "sector": "인터넷",
+   "source": {
+    "naver_kr": "035720"
+   }
+  },
+  {
+   "id": "KR010950",
+   "name": "S-Oil",
+   "kind": "kr_stock",
+   "sector": "에너지·운송",
+   "source": {
+    "naver_kr": "010950"
+   }
+  },
+  {
+   "id": "KR003490",
+   "name": "대한항공",
+   "kind": "kr_stock",
+   "sector": "에너지·운송",
+   "source": {
+    "naver_kr": "003490"
+   }
+  },
+  {
+   "id": "US_NVDA",
+   "name": "엔비디아",
+   "ticker": "NVDA",
+   "kind": "us_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_us": "NVDA.O"
+   }
+  },
+  {
+   "id": "US_AMD",
+   "name": "AMD",
+   "ticker": "AMD",
+   "kind": "us_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_us": "AMD.O"
+   }
+  },
+  {
+   "id": "US_AVGO",
+   "name": "브로드컴",
+   "ticker": "AVGO",
+   "kind": "us_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_us": "AVGO.O"
+   }
+  },
+  {
+   "id": "US_TSM",
+   "name": "TSMC",
+   "ticker": "TSM",
+   "kind": "us_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_us": "TSM"
+   }
+  },
+  {
+   "id": "US_INTC",
+   "name": "인텔",
+   "ticker": "INTC",
+   "kind": "us_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_us": "INTC.O"
+   }
+  },
+  {
+   "id": "US_MU",
+   "name": "마이크론",
+   "ticker": "MU",
+   "kind": "us_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_us": "MU.O"
+   }
+  },
+  {
+   "id": "US_QCOM",
+   "name": "퀄컴",
+   "ticker": "QCOM",
+   "kind": "us_stock",
+   "sector": "반도체",
+   "source": {
+    "naver_us": "QCOM.O"
+   }
+  },
+  {
+   "id": "US_AAPL",
+   "name": "애플",
+   "ticker": "AAPL",
+   "kind": "us_stock",
+   "sector": "인터넷",
+   "source": {
+    "naver_us": "AAPL.O"
+   }
+  },
+  {
+   "id": "US_MSFT",
+   "name": "마이크로소프트",
+   "ticker": "MSFT",
+   "kind": "us_stock",
+   "sector": "AI·소프트웨어",
+   "source": {
+    "naver_us": "MSFT.O"
+   }
+  },
+  {
+   "id": "US_GOOGL",
+   "name": "알파벳",
+   "ticker": "GOOGL",
+   "kind": "us_stock",
+   "sector": "인터넷",
+   "source": {
+    "naver_us": "GOOGL.O"
+   }
+  },
+  {
+   "id": "US_AMZN",
+   "name": "아마존",
+   "ticker": "AMZN",
+   "kind": "us_stock",
+   "sector": "인터넷",
+   "source": {
+    "naver_us": "AMZN.O"
+   }
+  },
+  {
+   "id": "US_META",
+   "name": "메타",
+   "ticker": "META",
+   "kind": "us_stock",
+   "sector": "인터넷",
+   "source": {
+    "naver_us": "META.O"
+   }
+  },
+  {
+   "id": "US_NFLX",
+   "name": "넷플릭스",
+   "ticker": "NFLX",
+   "kind": "us_stock",
+   "sector": "인터넷",
+   "source": {
+    "naver_us": "NFLX.O"
+   }
+  },
+  {
+   "id": "US_ORCL",
+   "name": "오라클",
+   "ticker": "ORCL",
+   "kind": "us_stock",
+   "sector": "AI·소프트웨어",
+   "source": {
+    "naver_us": "ORCL.K"
+   }
+  },
+  {
+   "id": "US_PLTR",
+   "name": "팔란티어",
+   "ticker": "PLTR",
+   "kind": "us_stock",
+   "sector": "AI·소프트웨어",
+   "source": {
+    "naver_us": "PLTR.O"
+   }
+  },
+  {
+   "id": "US_CRM",
+   "name": "세일즈포스",
+   "ticker": "CRM",
+   "kind": "us_stock",
+   "sector": "AI·소프트웨어",
+   "source": {
+    "naver_us": "CRM"
+   }
+  },
+  {
+   "id": "US_NOW",
+   "name": "서비스나우",
+   "ticker": "NOW",
+   "kind": "us_stock",
+   "sector": "AI·소프트웨어",
+   "source": {
+    "naver_us": "NOW"
+   }
+  },
+  {
+   "id": "US_ADBE",
+   "name": "어도비",
+   "ticker": "ADBE",
+   "kind": "us_stock",
+   "sector": "AI·소프트웨어",
+   "source": {
+    "naver_us": "ADBE.O"
+   }
+  },
+  {
+   "id": "US_CRWD",
+   "name": "크라우드스트라이크",
+   "ticker": "CRWD",
+   "kind": "us_stock",
+   "sector": "보안",
+   "source": {
+    "naver_us": "CRWD.O"
+   }
+  },
+  {
+   "id": "US_PANW",
+   "name": "팔로알토",
+   "ticker": "PANW",
+   "kind": "us_stock",
+   "sector": "보안",
+   "source": {
+    "naver_us": "PANW.O"
+   }
+  },
+  {
+   "id": "US_GEV",
+   "name": "GE버노바",
+   "ticker": "GEV",
+   "kind": "us_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_us": "GEV"
+   }
+  },
+  {
+   "id": "US_VRT",
+   "name": "버티브",
+   "ticker": "VRT",
+   "kind": "us_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_us": "VRT"
+   }
+  },
+  {
+   "id": "US_CEG",
+   "name": "컨스텔레이션에너지",
+   "ticker": "CEG",
+   "kind": "us_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_us": "CEG.O"
+   }
+  },
+  {
+   "id": "US_VST",
+   "name": "비스트라",
+   "ticker": "VST",
+   "kind": "us_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_us": "VST"
+   }
+  },
+  {
+   "id": "US_ETN",
+   "name": "이튼",
+   "ticker": "ETN",
+   "kind": "us_stock",
+   "sector": "전력·원전",
+   "source": {
+    "naver_us": "ETN"
+   }
+  },
+  {
+   "id": "US_TSLA",
+   "name": "테슬라",
+   "ticker": "TSLA",
+   "kind": "us_stock",
+   "sector": "자동차",
+   "source": {
+    "naver_us": "TSLA.O"
+   }
+  },
+  {
+   "id": "US_LLY",
+   "name": "일라이릴리",
+   "ticker": "LLY",
+   "kind": "us_stock",
+   "sector": "바이오",
+   "source": {
+    "naver_us": "LLY"
+   }
+  },
+  {
+   "id": "US_JNJ",
+   "name": "존슨앤드존슨",
+   "ticker": "JNJ",
+   "kind": "us_stock",
+   "sector": "바이오",
+   "source": {
+    "naver_us": "JNJ"
+   }
+  },
+  {
+   "id": "US_UNH",
+   "name": "유나이티드헬스",
+   "ticker": "UNH",
+   "kind": "us_stock",
+   "sector": "바이오",
+   "source": {
+    "naver_us": "UNH"
+   }
+  },
+  {
+   "id": "US_JPM",
+   "name": "JP모건",
+   "ticker": "JPM",
+   "kind": "us_stock",
+   "sector": "금융",
+   "source": {
+    "naver_us": "JPM"
+   }
+  },
+  {
+   "id": "US_GS",
+   "name": "골드만삭스",
+   "ticker": "GS",
+   "kind": "us_stock",
+   "sector": "금융",
+   "source": {
+    "naver_us": "GS"
+   }
+  },
+  {
+   "id": "US_V",
+   "name": "비자",
+   "ticker": "V",
+   "kind": "us_stock",
+   "sector": "금융",
+   "source": {
+    "naver_us": "V"
+   }
+  },
+  {
+   "id": "US_MA",
+   "name": "마스터카드",
+   "ticker": "MA",
+   "kind": "us_stock",
+   "sector": "금융",
+   "source": {
+    "naver_us": "MA"
+   }
+  },
+  {
+   "id": "US_XOM",
+   "name": "엑슨모빌",
+   "ticker": "XOM",
+   "kind": "us_stock",
+   "sector": "에너지·운송",
+   "source": {
+    "naver_us": "XOM"
+   }
+  },
+  {
+   "id": "US_DAL",
+   "name": "델타항공",
+   "ticker": "DAL",
+   "kind": "us_stock",
+   "sector": "에너지·운송",
+   "source": {
+    "naver_us": "DAL"
+   }
+  },
+  {
+   "id": "US_LMT",
+   "name": "록히드마틴",
+   "ticker": "LMT",
+   "kind": "us_stock",
+   "sector": "조선·방산",
+   "source": {
+    "naver_us": "LMT"
+   }
+  },
+  {
+   "id": "US_KO",
+   "name": "코카콜라",
+   "ticker": "KO",
+   "kind": "us_stock",
+   "sector": "소비재",
+   "source": {
+    "naver_us": "KO"
+   }
+  },
+  {
+   "id": "US_WMT",
+   "name": "월마트",
+   "ticker": "WMT",
+   "kind": "us_stock",
+   "sector": "소비재",
+   "source": {
+    "naver_us": "WMT.O"
+   }
+  },
+  {
+   "id": "US_COST",
+   "name": "코스트코",
+   "ticker": "COST",
+   "kind": "us_stock",
+   "sector": "소비재",
+   "source": {
+    "naver_us": "COST.O"
+   }
+  },
+  {
+   "id": "US_IONQ",
+   "name": "아이온큐",
+   "ticker": "IONQ",
+   "kind": "us_stock",
+   "sector": "양자",
+   "source": {
+    "naver_us": "IONQ.K"
+   }
+  },
+  {
+   "id": "C_BTC",
+   "name": "비트코인",
+   "ticker": "BTC",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-BTC"
+   }
+  },
+  {
+   "id": "C_ETH",
+   "name": "이더리움",
+   "ticker": "ETH",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-ETH"
+   }
+  },
+  {
+   "id": "C_XRP",
+   "name": "리플",
+   "ticker": "XRP",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-XRP"
+   }
+  },
+  {
+   "id": "C_SOL",
+   "name": "솔라나",
+   "ticker": "SOL",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-SOL"
+   }
+  },
+  {
+   "id": "C_DOGE",
+   "name": "도지코인",
+   "ticker": "DOGE",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-DOGE"
+   }
+  },
+  {
+   "id": "C_ADA",
+   "name": "에이다",
+   "ticker": "ADA",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-ADA"
+   }
+  },
+  {
+   "id": "C_TRX",
+   "name": "트론",
+   "ticker": "TRX",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-TRX"
+   }
+  },
+  {
+   "id": "C_AVAX",
+   "name": "아발란체",
+   "ticker": "AVAX",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-AVAX"
+   }
+  },
+  {
+   "id": "C_LINK",
+   "name": "체인링크",
+   "ticker": "LINK",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-LINK"
+   }
+  },
+  {
+   "id": "C_DOT",
+   "name": "폴카닷",
+   "ticker": "DOT",
+   "kind": "coin",
+   "sector": "코인",
+   "source": {
+    "upbit": "KRW-DOT"
+   }
+  },
+  {
+   "id": "E069500",
+   "name": "KODEX 200",
+   "kind": "etf",
+   "sector": "지수",
+   "underlying": "KOSPI200",
+   "leverage": 1,
+   "source": {
+    "naver_kr": "069500"
+   }
+  },
+  {
+   "id": "E229200",
+   "name": "KODEX 코스닥150",
+   "kind": "etf",
+   "sector": "지수",
+   "underlying": "KOSDAQ150",
+   "leverage": 1,
+   "source": {
+    "naver_kr": "229200"
+   }
+  },
+  {
+   "id": "E122630",
+   "name": "KODEX 레버리지",
+   "kind": "etf",
+   "sector": "레버리지",
+   "underlying": "KOSPI200",
+   "leverage": 2,
+   "source": {
+    "naver_kr": "122630"
+   }
+  },
+  {
+   "id": "E114800",
+   "name": "KODEX 인버스",
+   "kind": "etf",
+   "sector": "인버스",
+   "underlying": "KOSPI200",
+   "leverage": -1,
+   "source": {
+    "naver_kr": "114800"
+   }
+  },
+  {
+   "id": "E252670",
+   "name": "KODEX 200선물인버스2X",
+   "kind": "etf",
+   "sector": "인버스",
+   "underlying": "KOSPI200",
+   "leverage": -2,
+   "source": {
+    "naver_kr": "252670"
+   }
+  },
+  {
+   "id": "E133690",
+   "name": "TIGER 미국나스닥100",
+   "kind": "etf",
+   "sector": "지수",
+   "underlying": "NASDAQ100",
+   "leverage": 1,
+   "source": {
+    "naver_kr": "133690"
+   }
+  },
+  {
+   "id": "E360750",
+   "name": "TIGER 미국S&P500",
+   "kind": "etf",
+   "sector": "지수",
+   "underlying": "SP500",
+   "leverage": 1,
+   "source": {
+    "naver_kr": "360750"
+   }
+  },
+  {
+   "id": "E409820",
+   "name": "KODEX 미국나스닥100레버리지(합성 H)",
+   "kind": "etf",
+   "sector": "레버리지",
+   "underlying": "NASDAQ100",
+   "leverage": 2,
+   "source": {
+    "naver_kr": "409820"
+   }
+  },
+  {
+   "id": "E409810",
+   "name": "KODEX 미국나스닥100선물인버스(H)",
+   "kind": "etf",
+   "sector": "인버스",
+   "underlying": "NASDAQ100",
+   "leverage": -1,
+   "source": {
+    "naver_kr": "409810"
+   }
+  },
+  {
+   "id": "GOLD",
+   "name": "금 현물 (1g)",
+   "kind": "gold",
+   "sector": "금",
+   "source": {
+    "naver_gold": "M04020000"
+   }
+  }
+ ]
+}
