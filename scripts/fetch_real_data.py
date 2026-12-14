@@ -192,6 +192,8 @@ def main() -> None:
     info: dict[str, dict] = {}
     for a in catalog["assets"]:
         src = a["source"]
+        if a.get("virtual"):
+            continue
         try:
             if "naver_kr" in src:
                 rows = naver_kr(src["naver_kr"])

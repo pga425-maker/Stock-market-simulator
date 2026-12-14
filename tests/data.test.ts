@@ -33,7 +33,7 @@ describe('실제 데이터 (2025~2026)', () => {
 
   it('모든 종목에 2025년 1월 첫 주부터 시세가 있고 값이 정상이다', () => {
     expect(prices.meta.missing).toEqual([]);
-    for (const a of catalog.assets) {
+    for (const a of catalog.assets.filter((x) => !x.virtual)) {
       const s = prices.prices[a.id];
       expect(s, a.id).toBeDefined();
       expect(s!.d.some((d) => d >= '20250102' && d <= '20250106'), a.id).toBe(true);

@@ -1,6 +1,6 @@
 // data 폴더 JSON 모양
 
-export type AssetKind = 'kr_stock' | 'us_stock' | 'coin' | 'etf' | 'gold';
+export type AssetKind = 'kr_stock' | 'us_stock' | 'coin' | 'etf' | 'gold' | 'theme' | 'deposit' | 'bond';
 
 export interface CatalogAsset {
   id: string;
@@ -13,6 +13,11 @@ export interface CatalogAsset {
   /** ETF 배율 (2 = 2배, -1 = 인버스) */
   leverage?: number;
   source: Record<string, string>;
+  /** 실제 데이터 없이 게임이 만드는 종목 */
+  virtual?: boolean;
+  /** 급등주 테마 이름 */
+  theme?: string;
+  bond?: { type: 'gov' | 'corp'; duration: number; spreadAdd?: number; defaultPerYear?: number };
 }
 
 export interface Catalog {

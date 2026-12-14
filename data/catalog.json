@@ -1,5 +1,5 @@
 {
- "_note": "게임 종목 목록. 종목을 늘리려면 여기에 한 줄 추가하고 scripts/fetch_real_data.py를 다시 돌린다",
+ "_note": "게임 종목 목록. 실제 종목을 늘리려면 한 줄 추가하고 scripts/fetch_real_data.py를 다시 돌린다. virtual: true 인 것은 실제 데이터 없이 게임이 만든다",
  "assets": [
   {
    "id": "KR005930",
@@ -968,6 +968,90 @@
    "source": {
     "naver_gold": "M04020000"
    }
+  },
+  {
+   "id": "T_A",
+   "name": "가상 테마주 A",
+   "kind": "theme",
+   "sector": "급등주",
+   "theme": "꿈의 신소재",
+   "virtual": true,
+   "source": {}
+  },
+  {
+   "id": "T_B",
+   "name": "가상 테마주 B",
+   "kind": "theme",
+   "sector": "급등주",
+   "theme": "우주 여행",
+   "virtual": true,
+   "source": {}
+  },
+  {
+   "id": "T_C",
+   "name": "가상 테마주 C",
+   "kind": "theme",
+   "sector": "급등주",
+   "theme": "AI 로봇",
+   "virtual": true,
+   "source": {}
+  },
+  {
+   "id": "T_D",
+   "name": "가상 테마주 D",
+   "kind": "theme",
+   "sector": "급등주",
+   "theme": "신약 기대",
+   "virtual": true,
+   "source": {}
+  },
+  {
+   "id": "DEPOSIT",
+   "name": "정기예금",
+   "kind": "deposit",
+   "sector": "예금·채권",
+   "virtual": true,
+   "source": {}
+  },
+  {
+   "id": "B_GOV3",
+   "name": "국고채 3년",
+   "kind": "bond",
+   "sector": "예금·채권",
+   "bond": {
+    "type": "gov",
+    "duration": 2.8
+   },
+   "virtual": true,
+   "source": {}
+  },
+  {
+   "id": "B_CORP_A",
+   "name": "가상캐피탈 회사채 (A)",
+   "kind": "bond",
+   "sector": "예금·채권",
+   "bond": {
+    "type": "corp",
+    "duration": 2.6,
+    "spreadAdd": 0.4,
+    "defaultPerYear": 0.004
+   },
+   "virtual": true,
+   "source": {}
+  },
+  {
+   "id": "B_CORP_BBB",
+   "name": "가상건설 회사채 (BBB)",
+   "kind": "bond",
+   "sector": "예금·채권",
+   "bond": {
+    "type": "corp",
+    "duration": 2.4,
+    "spreadAdd": 2.0,
+    "defaultPerYear": 0.025
+   },
+   "virtual": true,
+   "source": {}
   }
  ]
 }
