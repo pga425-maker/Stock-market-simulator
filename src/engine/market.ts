@@ -18,6 +18,8 @@ import type {
 } from './types';
 
 const DAYS_PER_YEAR = 252;
+/** 2025년 증권거래세: 코스피 0.15%(거래세 0% + 농특세 0.15%), 코스닥 0.15% */
+const INITIAL_POLICY: TaxPolicy = { txTaxKS: 0.0015, txTaxKQ: 0.0015, coinTaxFrom: null, coinTaxStatus: 'none', goldTaxed: false };
 const INDEX_IDS: IndexId[] = ['KOSPI', 'KOSDAQ', 'SP500', 'NASDAQ'];
 const TECH = new Set(['반도체', '인터넷', 'AI·소프트웨어', '보안', '양자']);
 const AIRLINES = new Set(['KR003490', 'US_DAL']);
@@ -141,7 +143,8 @@ export class MarketSim {
   private nextThemeMonth = -1;
   private ipoCounter = 0;
   private pendingIpo: PendingIpo | null = null;
-  private policy: TaxPolicy = { txTaxKS: 0.0015, txTaxKQ: 0.0015, coinTaxFrom: null, coinTaxStatus: 'none', goldTaxed: false };
+  private policy: TaxPolicy = { ...INITIAL_POLICY };
+  private initialFx = 1450;
   private coinTaxDecisionMonth = 24;
   private expectations = new Map<string, RateExpectation>();
   private lastOilMonthStart = 70;
@@ -159,6 +162,24 @@ export class MarketSim {
     this.params = estimateParams(this.defs, real);
     this.indexRealData();
     this.initState();
+    this.initialKRW = this.snapshotKRW();
+    this.initialStatus = { ...this.status };
+  }
+
+  /** 게임 시작 직전(2024년 12월 말) 원화 가격 */
+  readonly initialKRW: Record<string, number>;
+  readonly initialStatus: Record<string, AssetStatus>;
+
+  /**
+   * month 달을 시작하기 직전(앞 달 말)에 플레이어가 보는 가격·상태·세금 제도.
+   * month 달 자체는 계산하지 않으므로 미래가 새지 않는다.
+   */
+  before(month: number): { priceKRW: Record<string, number>; status: Record<string, AssetStatus>; policy: TaxPolicy; fx: number } {
+    if (month <= 0) {
+      return { priceKRW: this.initialKRW, status: this.initialStatus, policy: { ...INITIAL_POLICY }, fx: this.initialFx };
+    }
+    const r = this.get(month - 1);
+    return { priceKRW: r.closeKRW, status: r.status, policy: r.policy, fx: r.macro.fx };
   }
 
   // ------------------------------------------------------------------ 바깥에 주는 것
@@ -233,6 +254,17 @@ export class MarketSim {
       if (d.kind === 'gold') g = 0.04;
       this.gRate[d.id] = g;
     }
+    const lastBefore = (key: string) => {
+      const m = this.real.macro.macro[key];
+      if (!m) return null;
+      let i = m.d.findIndex((x) => x >= '20250101') - 1;
+      if (i < 0) i = 0;
+      return m.v[i] ?? null;
+    };
+    this.fx = lastBefore('USDKRW') ?? this.fx;
+    this.initialFx = this.fx;
+    this.oil = lastBefore('WTI') ?? this.oil;
+    this.lastOilMonthStart = this.oil;
     for (const id of INDEX_IDS) {
       const ri = this.realIndexIdx.get(id)!;
       const i = Math.max(0, ri.s.d.findIndex((x) => x >= '20250101') - 1);
@@ -303,6 +335,12 @@ export class MarketSim {
     const rates: RateDecisionInfo[] = [];
     const rumors: Rumor[] = [];
     const outcomes: EventOutcome[] = [];
+
+    // 2026년 1월부터 증권거래세 코스피·코스닥 모두 0.20% (실제 제도)
+    if (month === 12) {
+      this.policy.txTaxKS = 0.002;
+      this.policy.txTaxKQ = 0.002;
+    }
 
     // 새 달 시작: 지난 사건 효과는 한 달 줄어든다
     for (const e of this.effects) e.monthsLeft -= 1;

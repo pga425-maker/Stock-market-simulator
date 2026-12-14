@@ -49,6 +49,87 @@ export interface Holding {
 
 export type GamePhase = 'playing' | 'finished' | 'infinite';
 
+/** 예약 주문: 다음 달 안에 정한 가격(원)에 닿으면 체결, 못 닿으면 달 끝에 취소 */
+export interface ReservedOrder {
+  id: number;
+  assetId: string;
+  side: 'buy' | 'sell';
+  /** 수량 (최소 단위 개수) */
+  qty: number;
+  /** 정한 가격 (원, 1주·1개·1g 기준) */
+  limit: number;
+  /** 빚투 배수 (사기 주문만) */
+  leverage: 1 | 2 | 3;
+}
+
+/** 청약해서 배정받았지만 아직 상장 전인 공모주 */
+export interface IpoAllocation {
+  assetId: string;
+  name: string;
+  qty: number;
+  /** 낸 돈 (원) */
+  paid: number;
+  offerPrice: number;
+}
+
+/** 올해 장부 (연말 결산 때 세금 계산에 씀). 손익은 음수일 수 있다 */
+export interface YearLedger {
+  year: number;
+  /** 연초 총자산 (원) */
+  startAssets: number;
+  /** 실현 손익 (원): kr = 대주주 종목만, us = 해외 주식, coin, gold */
+  realized: { kr: number; us: number; coin: number; gold: number };
+  /** 낸 매매 수수료 */
+  fees: number;
+  /** 환전 비용 */
+  fxFees: number;
+  /** 증권거래세 */
+  txTax: number;
+  /** 받을 때 떼인 세금 (배당·이자·ETF 15.4%) */
+  withheld: number;
+  /** 받은 배당 (세전) */
+  dividends: number;
+  /** 받은 예금·채권 이자 (세전) */
+  interest: number;
+  /** 낸 대출 이자 */
+  loanInterest: number;
+  /** 올해 기부 */
+  donated: number;
+}
+
+/** 연말 결산 결과 (화면에 보여 줄 것) */
+export interface YearReport {
+  year: number;
+  startAssets: number;
+  endAssets: number;
+  ledger: YearLedger;
+  /** 양도세 (기부 공제 전) */
+  capitalGainsTax: { kr: number; us: number; coin: number; gold: number };
+  donationCredit: number;
+  /** 실제로 낸 양도세 */
+  taxPaid: number;
+}
+
+/** 지난 달에 일어난 일 (메인 화면 알림용) */
+export interface MonthNotice {
+  kind: 'fill' | 'cancel' | 'dividend' | 'interest' | 'loan' | 'margin_call' | 'forced_sale' | 'split' | 'delist' | 'default' | 'ipo' | 'tax';
+  text: string;
+  assetId?: string;
+}
+
+export interface MonthLog {
+  monthIndex: number;
+  notices: MonthNotice[];
+  /** 이번 달 낸 수수료·환전 비용 */
+  fees: number;
+  /** 이번 달 낸 세금 (거래세 + 떼인 세금 + 연말 양도세) */
+  taxes: number;
+  dividends: number;
+  interest: number;
+  loanInterest: number;
+  forcedSale: boolean;
+}
+
 export interface GameState {
   formatVersion: number;
   /** 이 판을 시작한 게임 버전 */
@@ -64,7 +145,24 @@ export interface GameState {
   phase: GamePhase;
   /** 현금 (원) */
   cash: number;
+  /** 정기예금 (원). 달마다 이자 */
+  deposit: number;
+  /** 빚투 대출 잔액 (원) */
+  loan: number;
+  /** 담보 비율이 기준 아래로 떨어진 날(YYYYMMDD)과 그 뒤 지난 거래일 수. 괜찮으면 null */
+  marginShort: { since: string; days: number } | null;
   holdings: Record<string, Holding>;
+  orders: ReservedOrder[];
+  nextOrderId: number;
+  ipo: IpoAllocation[];
+  /** 지난 연말 기준 대주주인 국내 종목 (올해 그 종목 차익에 양도세) */
+  bigHolders: string[];
+  ledger: YearLedger;
+  lastYearReport: YearReport | null;
+  yearReports: YearReport[];
+  lastMonth: MonthLog | null;
+  /** 이번 달(다음 달로 누르기 전)에 직접 매매하며 낸 수수료·세금. 달을 넘기면 MonthLog로 옮김 */
+  turnCosts: { fees: number; taxes: number };
   /** 누적 기부액 (원) */
   donatedTotal: number;
   /** 달마다 월말 총자산 (원). [0]은 2025년 1월 말 */
@@ -100,7 +198,19 @@ export function createNewGame(opts: NewGameOptions): GameState {
     monthIndex: 0,
     phase: 'playing',
     cash: START_CASH,
+    deposit: 0,
+    loan: 0,
+    marginShort: null,
+    turnCosts: { fees: 0, taxes: 0 },
     holdings: {},
+    orders: [],
+    nextOrderId: 1,
+    ipo: [],
+    bigHolders: [],
+    ledger: newLedger(2025, START_CASH),
+    lastYearReport: null,
+    yearReports: [],
+    lastMonth: null,
     donatedTotal: 0,
     assetHistory: [],
     xp: 0,
@@ -113,6 +223,13 @@ export function createNewGame(opts: NewGameOptions): GameState {
   const problems = validateState(state);
   if (problems.length > 0) throw new Error(`새 게임 값이 잘못됨: ${problems.join(', ')}`);
   return state;
+}
+
+export function newLedger(year: number, startAssets: number): YearLedger {
+  return {
+    year, startAssets, realized: { kr: 0, us: 0, coin: 0, gold: 0 },
+    fees: 0, fxFees: 0, txTax: 0, withheld: 0, dividends: 0, interest: 0, loanInterest: 0, donated: 0,
+  };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -153,6 +270,23 @@ export function validateState(s: unknown): string[] {
     p.push('끝난 뒤인데 playing');
 
   if (!isNonNegInt(s.cash)) p.push('cash (음수거나 정수가 아님)');
+  if (!isNonNegInt(s.deposit)) p.push('deposit');
+  if (!isNonNegInt(s.loan)) p.push('loan');
+  if (s.marginShort !== null && (!isObj(s.marginShort) || typeof s.marginShort.since !== 'string' || !isNonNegInt(s.marginShort.days)))
+    p.push('marginShort');
+  if (!isObj(s.turnCosts) || !isNonNegInt(s.turnCosts.fees) || !isNonNegInt(s.turnCosts.taxes)) p.push('turnCosts');
+  if (!Array.isArray(s.orders)) p.push('orders');
+  else for (const o of s.orders) {
+    if (!isObj(o) || !isNonNegInt(o.id) || typeof o.assetId !== 'string' || (o.side !== 'buy' && o.side !== 'sell')
+      || !isNonNegInt(o.qty) || o.qty === 0 || !isNonNegInt(o.limit) || o.limit === 0 || ![1, 2, 3].includes(o.leverage as number))
+      p.push('order');
+  }
+  if (!isNonNegInt(s.nextOrderId)) p.push('nextOrderId');
+  if (!Array.isArray(s.ipo) || !s.ipo.every((a) => isObj(a) && typeof a.assetId === 'string' && isNonNegInt(a.qty) && isNonNegInt(a.paid)))
+    p.push('ipo');
+  if (!Array.isArray(s.bigHolders) || !s.bigHolders.every((x) => typeof x === 'string')) p.push('bigHolders');
+  if (!isLedger(s.ledger)) p.push('ledger');
+  if (!Array.isArray(s.yearReports)) p.push('yearReports');
   if (!isNonNegInt(s.donatedTotal)) p.push('donatedTotal');
 
   if (!isObj(s.holdings)) p.push('holdings');
@@ -171,4 +305,13 @@ export function validateState(s: unknown): string[] {
   if (!Array.isArray(s.titles) || !s.titles.every((t) => typeof t === 'string')) p.push('titles');
   if (s.featuredTitle !== null && typeof s.featuredTitle !== 'string') p.push('featuredTitle');
   return p;
+}
+
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
+
+function isLedger(l: unknown): boolean {
+  if (!isObj(l) || !isNonNegInt(l.year) || !isNonNegInt(l.startAssets) || !isObj(l.realized)) return false;
+  const r = l.realized;
+  if (![r.kr, r.us, r.coin, r.gold].every(isInt)) return false;
+  return [l.fees, l.fxFees, l.txTax, l.withheld, l.dividends, l.interest, l.loanInterest, l.donated].every(isNonNegInt);
 }
