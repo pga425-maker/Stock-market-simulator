@@ -397,10 +397,10 @@ describe('스킬, 레벨, 칭호', () => {
     s.track.averagedDown.push('K1');
     expect(onAction(s, { kind: 'sell', assetId: 'K1', def: k, gain: 9_000, cost: 1000 })).toEqual(['averaging_down', 'ten_bagger']);
     s.donatedTotal = 10_000_000;
-    expect(onAction(s, { kind: 'donate' })).toEqual(['first_donation', 'don1', 'don2']);
+    expect(onAction(s, { kind: 'donate' })).toEqual(['first_donation', 'don1', 'don2', 'don3']);
     expect(s.featuredTitle).toBe('first_buy');
     expect(s.level).toBeGreaterThan(1);
-    expect(s.skillPoints).toBe(1 + 2 + 1); // 물타기(희귀) 1 + 텐배거(전설) 2 + 나눔 실천가(희귀) 1
+    expect(s.skillPoints).toBe(1 + 2 + 1 + 1); // 물타기(희귀) 1 + 텐배거(전설) 2 + 나눔 실천가(희귀) 1 + 키다리 아저씨(영웅) 1
     expect(validateState(s)).toEqual([]);
   });
 

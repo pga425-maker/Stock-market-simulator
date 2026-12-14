@@ -55,6 +55,19 @@ describe('시장 엔진', () => {
     }
   });
 
+  it('급등주는 급등·급락을 반복해도 길게 보면 폭주하지 않음 (처음 가격의 30배 아래)', () => {
+    for (const { sim, months } of runs.values()) {
+      const first: Record<string, number> = {};
+      for (const r of months) {
+        for (const [id, p] of Object.entries(r.closeKRW)) {
+          if (sim.def(id)?.kind !== 'theme' || r.status[id] !== 'active') continue;
+          first[id] ??= p;
+          expect(p / first[id]!, `${id} ${r.monthIndex}`).toBeLessThan(30);
+        }
+      }
+    }
+  });
+
   it('캔들 모양이 맞고 국내 종목 하루 변동은 ±30% 안', () => {
     for (const { sim, months } of runs.values()) {
       const lastClose: Record<string, number> = {};

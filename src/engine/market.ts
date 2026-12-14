@@ -58,6 +58,8 @@ interface ThemeState {
   regime: 'calm' | 'pump' | 'dump';
   daysLeft: number;
   refPrice: number;
+  /** 급락이 끝날 때 갈 가격 */
+  target?: number;
   theme: string;
 }
 
@@ -249,7 +251,7 @@ export class MarketSim {
       }
       const base = SECTOR_GROWTH[d.sector] ?? 0.04;
       let g = base + r.normal() * 0.04;
-      if ((d.kind === 'kr_stock' || d.kind === 'us_stock') && r.chance(0.06)) g = -r.range(0.05, 0.15); // 길게 보면 망해 가는 회사
+      if ((d.kind === 'kr_stock' || d.kind === 'us_stock') && r.chance(0.12)) g = -r.range(0.05, 0.15); // 길게 보면 망해 가는 회사
       if (d.kind === 'coin') g = d.id === 'C_BTC' ? 0.12 : r.normal() * 0.08;
       if (d.kind === 'gold') g = 0.04;
       this.gRate[d.id] = g;
@@ -519,6 +521,8 @@ export class MarketSim {
 
     // 시장 전체 무작위 몫 (베타 1 기준). 지수 계산에 쓴다
     const mkt = { US: eUS, KR: eKR };
+    // 본래 가치도 길게 보면 흔들린다 (시장 전체 몫). 이게 없으면 9년 뒤 결과가 판마다 거의 같아짐
+    const fund = virtual ? { KR: 0.0055 * rng.normal(), US: 0.005 * rng.normal(), COIN: 0.012 * rng.normal() } : { KR: 0, US: 0, COIN: 0 };
 
     // 종목별
     const rets: Record<string, number> = {};
@@ -605,7 +609,11 @@ export class MarketSim {
       this.price[d.id] = bar.c;
       rets[d.id] = Math.log(bar.c / prev);
       bars[d.id]!.push(bar);
-      if (this.logF[d.id] !== undefined) this.logF[d.id]! += g / DAYS_PER_YEAR + tiltOf(d.sector) * 0.25 + 0.003 * rng.normal();
+      if (this.logF[d.id] !== undefined) {
+        const common = d.kind === 'us_stock' ? p.beta * fund.US : d.kind === 'kr_stock' ? p.beta * fund.KR : d.kind === 'coin' ? fund.COIN : 0;
+        const own = d.kind === 'gold' ? 0.003 : d.kind === 'coin' ? 0.01 : 0.008;
+        this.logF[d.id]! += g / DAYS_PER_YEAR + tiltOf(d.sector) * 0.25 + common + own * rng.normal();
+      }
     }
 
     // 상장 (공모주 첫날)
@@ -732,6 +740,8 @@ export class MarketSim {
       } else if (t.regime === 'pump') {
         t.regime = 'dump';
         t.daysLeft = rng.int(15, 40);
+        // 급락은 급등 전 가격 근처까지 (0.6~1.2배) 돌아간다. 그래야 길게 보면 제자리거나 떨어짐
+        t.target = t.refPrice * rng.range(0.6, 1.2);
       } else {
         t.regime = 'calm';
         t.daysLeft = rng.int(30, 120);
@@ -742,8 +752,12 @@ export class MarketSim {
       if (p > t.refPrice * 8) t.daysLeft = 0;
       return 0.07 + 0.08 * rng.normal();
     }
-    if (t.regime === 'dump') return -0.035 + 0.06 * rng.normal();
-    return -0.001 + 0.02 * rng.normal();
+    if (t.regime === 'dump') {
+      const target = t.target ?? t.refPrice;
+      return Math.log(target / p) / Math.max(1, t.daysLeft) + 0.05 * rng.normal();
+    }
+    // 잠잠할 때는 조금씩 흘러내림 (실적 없는 회사)
+    return -0.0008 - (0.2 * Math.log(p / t.refPrice)) / 20 + 0.02 * rng.normal();
   }
 
   // ------------------------------------------------------------------ 채권

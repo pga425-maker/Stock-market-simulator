@@ -140,10 +140,15 @@ export function runMonth(s: GameState, src: MarketSource, crashSpans: { start: n
   if (mods.crashGuard > 0) {
     let a = 0;
     let b = 0;
-    for (const [id, q0] of Object.entries(risky0)) {
+    // 액면분할·병합이 있던 종목은 수량과 가격을 같은 기준으로 맞춘다
+    const ratio: Record<string, number> = {};
+    for (const e of r.events) if (e.kind === 'split' && e.assetId && e.ratio) ratio[e.assetId] = (ratio[e.assetId] ?? 1) * e.ratio;
+    for (const [id, q0raw] of Object.entries(risky0)) {
       const d = src.def(id);
+      const k = ratio[id] ?? 1;
+      const q0 = q0raw * k;
       const q = Math.min(q0, s.holdings[id]?.qty ?? 0);
-      const p0 = v0.priceKRW[id] ?? 0;
+      const p0 = (v0.priceKRW[id] ?? 0) / k;
       const p1 = v1.priceKRW[id] ?? 0;
       if (!d || q <= 0 || !(p0 > 0)) continue;
       a += (q * p0) / unitsOf(d);
