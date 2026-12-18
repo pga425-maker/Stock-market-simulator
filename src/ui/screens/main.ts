@@ -11,7 +11,7 @@ import type { Rumor } from '../../engine/types';
 import { gauge, lineChart } from '../charts';
 import { lastResult, monthChange, summary, unitName, viewNow, type Ctx } from '../data';
 import { dayText, esc, money, pct, price, qtyText, updown } from '../format';
-import { ICONS, STAR } from '../icons';
+import { ICONS } from '../icons';
 import { tierBadge } from '../parts';
 
 function paper(c: Ctx): string {
@@ -53,7 +53,6 @@ function assetCard(c: Ctx): string {
   const s = c.s;
   const third = s.loan > 0 ? ['빚투 대출', money(s.loan), 'down'] : ['예금', money(s.deposit), ''];
   return `<section class="card hero asset-card" aria-label="총자산">
-${STAR(16, 'tw', 'top:16px;right:22px')}${STAR(10, 'tw', 'top:44px;right:56px;animation-delay:.6s')}
 <span class="muted">총자산 (빚 뺀 값)</span>
 <div class="big disp goldtext num">${money(sm.net)}</div>
 <div class="num ${updown(sm.monthGain)}">지난달 ${sm.monthGain >= 0 ? '+' : ''}${money(sm.monthGain)} (${pct(sm.monthRate)}) · 처음보다 ${pct(sm.totalRate)}</div>

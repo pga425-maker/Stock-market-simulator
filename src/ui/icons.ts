@@ -14,9 +14,6 @@ export const ICONS = {
   warn: svg('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>', 20),
 };
 
-export const STAR = (size: number, cls = '', style = '') =>
-  `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="${style}"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z" fill="#FFDC8A"/></svg>`;
-
 /** 칭호 등급 아이콘 */
 export const DIAMOND = `<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 10-8 10-8-10z" fill="#9CC8FF"/></svg>`;
 export const CROWN = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-2-11-5 5-2-7-2 7-5-5z" fill="#1A1405"/></svg>`;
