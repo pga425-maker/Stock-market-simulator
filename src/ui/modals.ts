@@ -2,7 +2,6 @@
 
 import { formatYearMonth } from '../core/calendar';
 import { TAX } from '../core/config';
-import { titleDef } from '../core/progress';
 import { IPO_DEPOSIT_RATE } from '../core/trade';
 import { openIpoOffers } from '../core/turn';
 import { TRACK_NAMES, type TrackId } from '../engine/scenario';
@@ -138,4 +137,3 @@ function uploadNote(u: UiState['upload']): string {
 }
 
 /** 새 칭호 이름 (창 바깥에서도 씀) */
-export const titleName = (id: string): string => titleDef(id)?.name ?? id;

@@ -48,10 +48,6 @@ export function barsKRW(c: Ctx, id: string, months = 3): Bar[] {
   return out;
 }
 
-export function netNow(c: Ctx): number {
-  return netAssets(c.s, viewNow(c));
-}
-
 export interface Summary {
   net: number;
   gross: number;

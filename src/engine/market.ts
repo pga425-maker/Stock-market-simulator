@@ -8,7 +8,7 @@
 
 import { Rng } from '../core/rng';
 import { LAST_MONTH_INDEX, LAST_REAL_MONTH_INDEX } from '../core/calendar';
-import { monthKey, monthOfDate, nthWeekday, weekdaysOfMonth } from './dates';
+import { monthKey, nthWeekday, weekdaysOfMonth } from './dates';
 import { buildAssetDefs, estimateParams, type SimParams } from './params';
 import { ACT_AI_TARGET, ACT_HINTS, ACT_NAMES, ACT_TILT, actsAt, buildScenario, VIRTUAL_START, type ActId, type Scenario } from './scenario';
 import { EVENT_DEFS, type Effect, type EventContext, type EventOutcome } from './events';
@@ -1224,8 +1224,4 @@ export class MarketSim {
     if (month % 48 === 39) out.push({ kind: 'halving', date: nthWeekday(month, 3, 3), title: '비트코인 반감기' });
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
-}
-
-export function monthOf(date: string): number {
-  return monthOfDate(date);
 }

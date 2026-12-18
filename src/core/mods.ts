@@ -20,10 +20,6 @@ export interface Mods {
   goldenHandUses: number;
 }
 
-export const BASE_MODS: Mods = {
-  feeDiscount: 0, fxDiscount: 0, loanRateDiscount: 0, ipoBonus: 1, profitBonus: 0, crashGuard: 0, goldenHandUses: 1,
-};
-
 /** 상태에 찍힌 스킬로 효과를 계산한다 */
 export function getMods(s: GameState): Mods {
   const lv = (id: string) => skillLevel(s, id);

@@ -20,10 +20,6 @@ export function toMonthIndex(ym: YearMonth): number {
   return (ym.year - START_YEAR) * 12 + (ym.month - 1);
 }
 
-export function isRealDataMonth(index: number): boolean {
-  return index <= LAST_REAL_MONTH_INDEX;
-}
-
 export function formatYearMonth(index: number): string {
   const { year, month } = toYearMonth(index);
   return `${year}년 ${month}월`;

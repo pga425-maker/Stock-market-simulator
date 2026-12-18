@@ -82,7 +82,6 @@ h1, h2, h3 { margin: 0; }
 .bar { height: 6px; border-radius: 0; background: var(--line); overflow: hidden; }
 .bar > div { height: 100%; border-radius: 0; background: var(--gold); }
 .bar.thick { height: 8px; }
-.bar.thicker { height: 10px; }
 .sp-pill { padding: 6px 12px; border-radius: var(--r); border: 1px solid var(--gold); color: var(--gold-light); font-size: 13px; font-weight: 700; background: none; }
 .stamp-date { width: 62px; height: 62px; border-radius: 50%; border: 2px solid var(--gold); transform: rotate(-6deg); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; flex: 0 0 auto; }
 .stamp-date .y { font-size: 11px; color: var(--muted); }
@@ -210,7 +209,6 @@ h1, h2, h3 { margin: 0; }
 .sum { display: flex; flex-direction: column; gap: 6px; font-size: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
 .err { color: #FF9C9C; font-size: 13px; min-height: 18px; }
 .ok { color: #9CE0B4; font-size: 13px; }
-.phone-trade-btns { display: none; }
 
 /* ---------- 지수 ---------- */
 .idx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
@@ -315,8 +313,6 @@ h1, h2, h3 { margin: 0; }
   .tabs .pill { flex: 0 0 auto; min-height: 36px; padding: 0 14px; font-size: 13px; }
   .tabs .tag-virtual { display: none; }
   .order-card.hide-phone { display: none; }
-  .phone-trade-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .phone-trade-btns button { min-height: 54px; font-size: 20px; }
   .swatches { grid-template-columns: repeat(7, 38px); gap: 8px; }
   .swatch { width: 38px; height: 38px; }
   .onb { padding: 24px 16px; }
