@@ -32,3 +32,19 @@ describe('계정별 기기 저장', () => {
     expect(() => storeFromCloud(null, 'A', game())).not.toThrow();
   });
 });
+
+describe('관리자 돈 넣기·빼기', () => {
+  it('넣고 빼기, 현금은 0 밑으로 안 감, 같은 명령은 한 번만', async () => {
+    const { applyAdminMoney, validateState } = await import('../src/core/state');
+    const s = game();
+    const c0 = s.cash;
+    expect(applyAdminMoney(s, 'c1', 5_000_000)).toBe(5_000_000);
+    expect(s.cash).toBe(c0 + 5_000_000);
+    expect(applyAdminMoney(s, 'c1', 5_000_000)).toBeNull();
+    expect(applyAdminMoney(s, 'c2', -1e12)).toBe(-(c0 + 5_000_000));
+    expect(s.cash).toBe(0);
+    for (let i = 0; i < 60; i++) applyAdminMoney(s, `x${i}`, 1);
+    expect(s.appliedCommands!.length).toBe(50);
+    expect(validateState(s)).toEqual([]);
+  });
+});

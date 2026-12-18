@@ -200,6 +200,8 @@ export interface GameState {
   featuredTitle: string | null;
   /** 최종 결산 기록을 올릴 때 쓰는 문서 번호. 결산 때 한 번 정해지고, 있으면 이미 올리기 대기열에 넣었다는 뜻 */
   recordId?: string;
+  /** 관리자 명령 중 이미 적용한 번호 (최근 50개, 두 번 적용하지 않으려고) */
+  appliedCommands?: string[];
   goldenHand: GoldenHand;
   track: TrackStats;
 }
@@ -337,6 +339,7 @@ export function validateState(s: unknown): string[] {
   if (!Array.isArray(s.titles) || !s.titles.every((t) => typeof t === 'string')) p.push('titles');
   if (s.featuredTitle !== null && typeof s.featuredTitle !== 'string') p.push('featuredTitle');
   if (s.recordId !== undefined && (typeof s.recordId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(s.recordId))) p.push('recordId');
+  if (s.appliedCommands !== undefined && (!Array.isArray(s.appliedCommands) || s.appliedCommands.length > 50 || !s.appliedCommands.every((x) => typeof x === 'string' && x.length <= 64))) p.push('appliedCommands');
   const g = s.goldenHand;
   if (!isObj(g) || !isNonNegInt(g.year) || !isNonNegInt(g.used) || typeof g.active !== 'boolean') p.push('goldenHand');
   const t = s.track;
@@ -352,4 +355,17 @@ function isLedger(l: unknown): boolean {
   const r = l.realized;
   if (![r.kr, r.us, r.coin, r.gold].every(isInt)) return false;
   return [l.fees, l.fxFees, l.txTax, l.withheld, l.dividends, l.interest, l.loanInterest, l.donated].every(isNonNegInt);
+}
+
+/**
+ * 관리자가 보낸 돈 넣기·빼기 적용. 현금은 0 밑으로 내려가지 않는다.
+ * 실제로 바뀐 금액을 돌려준다. 이미 적용한 번호면 null
+ */
+export function applyAdminMoney(s: GameState, commandId: string, amount: number): number | null {
+  const done = s.appliedCommands ?? [];
+  if (done.includes(commandId)) return null;
+  const before = s.cash;
+  s.cash = Math.max(0, s.cash + Math.round(amount));
+  s.appliedCommands = [...done, commandId].slice(-50);
+  return s.cash - before;
 }

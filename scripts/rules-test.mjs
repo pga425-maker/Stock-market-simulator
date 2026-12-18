@@ -3,7 +3,7 @@
 //       이 파일, firestore.rules, firebase.json을 그 폴더에 복사
 // 실행: npx firebase emulators:exec --only firestore --project demo-msim "node rules-test.mjs"
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, collection, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, Timestamp, collection, getDocs, query, where } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 const env = await initializeTestEnvironment({ projectId: 'demo-msim', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 } });
 const anon = env.unauthenticatedContext().firestore();
@@ -52,6 +52,41 @@ const badSaves = {
 };
 for (const [k, v] of Object.entries(badSaves)) await t('판 저장 ' + k + ' 거절', assertFails(setDoc(doc(me, 'saves', 'uidA'), { ...save(), ...v })));
 await t('내 판 지우기', assertSucceeds(deleteDoc(doc(me, 'saves', 'uidA'))));
+
+// ---- 관리자
+await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'config', 'admin'), { code: 'right-code-123' }); });
+const adm = env.authenticatedContext('uidAdmin').firestore();
+await t('설정(비밀 코드) 읽기 거절', assertFails(getDoc(doc(me, 'config', 'admin'))));
+await t('틀린 코드로 관리자 되기 거절', assertFails(setDoc(doc(adm, 'admins', 'uidAdmin'), { code: 'wrong', at: serverTimestamp() })));
+await t('남의 계정을 관리자로 만들기 거절', assertFails(setDoc(doc(me, 'admins', 'uidAdmin'), { code: 'right-code-123', at: serverTimestamp() })));
+await t('관리자 아니면 판 목록 거절', assertFails(getDocs(collection(me, 'saves'))));
+await t('관리자 아니면 명령 보내기 거절', assertFails(addDoc(collection(me, 'commands'), { uid: 'uidB', kind: 'money', amount: 5, createdAt: serverTimestamp() })));
+await t('관리자 아니면 막기 거절', assertFails(setDoc(doc(me, 'bans', 'uidB'), { nickname: 'x', at: serverTimestamp() })));
+await t('관리자 아니면 기록 지우기 거절', assertFails(deleteDoc(doc(me, 'records', 'edge'))));
+await t('맞는 코드로 관리자 되기', assertSucceeds(setDoc(doc(adm, 'admins', 'uidAdmin'), { code: 'right-code-123', at: serverTimestamp() })));
+await t('관리자도 설정 읽기 거절', assertFails(getDoc(doc(adm, 'config', 'admin'))));
+await setDoc(doc(other, 'saves', 'uidB'), save());
+await t('관리자는 판 목록 읽기', assertSucceeds(getDocs(collection(adm, 'saves'))));
+await t('관리자는 남의 판 읽기', assertSucceeds(getDoc(doc(adm, 'saves', 'uidB'))));
+await t('관리자도 남의 판 고쳐 쓰기는 거절', assertFails(setDoc(doc(adm, 'saves', 'uidB'), save())));
+await t('관리자는 돈 명령 보내기', assertSucceeds(setDoc(doc(adm, 'commands', 'c1'), { uid: 'uidB', kind: 'money', amount: 1_000_000, createdAt: serverTimestamp() })));
+await t('명령 금액 범위 밖 거절', assertFails(setDoc(doc(adm, 'commands', 'c2'), { uid: 'uidB', kind: 'money', amount: 1_000_000_000_001, createdAt: serverTimestamp() })));
+await t('명령 종류 틀림 거절', assertFails(setDoc(doc(adm, 'commands', 'c3'), { uid: 'uidB', kind: 'hack', amount: 0, createdAt: serverTimestamp() })));
+await t('받는 사람은 자기 명령 읽기', assertSucceeds(getDocs(query(collection(other, 'commands'), where('uid', '==', 'uidB')))));
+await t('남의 명령 읽기 거절', assertFails(getDocs(query(collection(me, 'commands'), where('uid', '==', 'uidB')))));
+await t('남의 명령 지우기 거절', assertFails(deleteDoc(doc(me, 'commands', 'c1'))));
+await t('받는 사람이 명령 지우기', assertSucceeds(deleteDoc(doc(other, 'commands', 'c1'))));
+await t('관리자는 기록 지우기', assertSucceeds(deleteDoc(doc(adm, 'records', 'edge'))));
+await t('관리자는 막기', assertSucceeds(setDoc(doc(adm, 'bans', 'uidB'), { nickname: '친구#0001', at: serverTimestamp() })));
+await t('막힌 사람은 판 저장 거절', assertFails(setDoc(doc(other, 'saves', 'uidB'), save())));
+await t('막힌 사람은 기록 올리기 거절', assertFails(setDoc(doc(other, 'records', 'rb'), base('uidB'))));
+await t('막힌 사람은 자기 막힘 확인 가능', assertSucceeds(getDoc(doc(other, 'bans', 'uidB'))));
+await t('막힌 사람도 판 읽기는 가능', assertSucceeds(getDoc(doc(other, 'saves', 'uidB'))));
+await t('관리자는 남의 판 지우기', assertSucceeds(deleteDoc(doc(adm, 'saves', 'uidB'))));
+await t('관리자는 막기 풀기', assertSucceeds(deleteDoc(doc(adm, 'bans', 'uidB'))));
+await t('풀리면 다시 저장 가능', assertSucceeds(setDoc(doc(other, 'saves', 'uidB'), save())));
+await t('관리자 그만두기', assertSucceeds(deleteDoc(doc(adm, 'admins', 'uidAdmin'))));
+await t('그만두면 판 목록 거절', assertFails(getDocs(collection(adm, 'saves'))));
 
 // ---- 나머지
 await t('다른 컬렉션 쓰기 거절', assertFails(setDoc(doc(me, 'users', 'u1'), { a: 1 })));

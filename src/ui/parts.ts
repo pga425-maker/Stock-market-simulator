@@ -6,9 +6,9 @@ import type { GameState } from '../core/state';
 import { esc } from './format';
 import { CROWN, DIAMOND, ICONS, MYTH_STAR } from './icons';
 
-export type Route = 'main' | 'trade' | 'index' | 'skills' | 'ranking' | 'profile';
+export type Route = 'main' | 'trade' | 'index' | 'skills' | 'ranking' | 'profile' | 'admin';
 
-export const ROUTES: { id: Route; name: string; short: string }[] = [
+export const ROUTES: { id: Exclude<Route, 'admin'>; name: string; short: string }[] = [
   { id: 'main', name: '메인', short: '메인' },
   { id: 'trade', name: '투자', short: '투자' },
   { id: 'index', name: '지수', short: '지수' },

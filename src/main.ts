@@ -2,6 +2,7 @@ import './style.css';
 import { formatYearMonth } from './core/calendar';
 import { loadGame, browserStorage, deleteSave } from './core/save';
 import { currentAccount, signOutNow, type Account } from './net/account';
+import { doneCommand, isBanned, myCommands } from './net/admin';
 import { deleteCloud, forgetLocal, loadCloud, loadLocal, SaveSync, storeFromCloud } from './net/sync';
 import { createNewGame, type GameState, type NewGameOptions } from './core/state';
 import type { MarketSim } from './engine/market';
@@ -91,6 +92,13 @@ async function startGame(s: GameState, pushNow: boolean): Promise<void> {
       await deleteCloud(acc.uid);
       showOnboarding();
     },
+    reset: async (notice) => {
+      splash('판 지우는 중', null);
+      await sy.discard();
+      forgetLocal(storage, acc.uid);
+      await deleteCloud(acc.uid);
+      showOnboarding(notice);
+    },
     logout: async (synced) => {
       splash('로그아웃하는 중', null);
       sy.stop();
@@ -129,6 +137,20 @@ function showAuth(notice = ''): void {
 async function enter(acc: Account): Promise<void> {
   account = acc;
   splash('저장된 판 찾는 중', null);
+  const [banned, cmds] = await Promise.all([isBanned(acc.uid), myCommands(acc.uid)]);
+  if (banned) {
+    await choose('관리자가 막은 계정이에요', '판 저장과 기록 올리기를 할 수 없어요. 만든 사람에게 물어보세요', [['logout', '로그아웃', 'btn-soft']]);
+    await signOutNow().catch(() => undefined);
+    account = null;
+    return showAuth();
+  }
+  // 관리자가 판을 지웠으면 이 기기 판도 지우고 새로 시작
+  if (cmds.some((c) => c.kind === 'reset')) {
+    forgetLocal(storage, acc.uid);
+    await deleteCloud(acc.uid);
+    await Promise.all(cmds.filter((c) => c.kind === 'reset').map((c) => doneCommand(c.id)));
+    return showOnboarding('관리자가 판을 지웠어요. 새로 시작해 주세요');
+  }
   const local = loadLocal(storage, acc.uid);
   const cloud = await loadCloud(acc.uid);
   // 1) 기기에 아직 못 올린 변경이 있거나, 계정 저장을 못 받았으면 기기 것으로

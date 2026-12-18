@@ -2,7 +2,11 @@ rules_version = '2';
 
 // 모의주식 Firestore 보안 규칙
 // - records(결산 기록): 누구나 읽기 가능, 로그인한 사람이 자기 계정 번호로 새 기록 추가만 가능 (수정·삭제 불가)
-// - saves(계정별 판 저장): 그 계정만 읽기·쓰기·지우기 가능
+// - saves(계정별 판 저장): 그 계정만 읽기·쓰기·지우기 가능 (관리자는 읽기·지우기)
+// - 관리자: config/admin 문서의 code와 같은 코드를 admins/{내 계정}에 적으면 관리자가 됨
+//   (config는 아무도 못 읽음. 코드는 콘솔에서만 보고 바꿀 수 있음)
+// - commands(관리자 명령: 돈 넣기·빼기, 판 지우기): 관리자만 만들고, 받는 사람이 읽고 지움
+// - bans(막은 계정): 관리자만 만들고 지움. 막힌 계정은 판 저장과 기록 올리기가 안 됨
 // - 올릴 때 필드 이름, 종류, 값 범위를 검사한다
 // - 나머지 컬렉션은 전부 막는다
 // 바꾸면 Firebase 콘솔 > Firestore Database > 규칙 탭에 붙여 넣고 [게시]를 눌러야 적용된다
@@ -16,6 +20,14 @@ service cloud.firestore {
 
     function isOwner(uid) {
       return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function banned() {
+      return exists(/databases/$(database)/documents/bans/$(request.auth.uid));
     }
 
     function validNickname(v) {
@@ -59,15 +71,61 @@ service cloud.firestore {
         && d.savedAt == request.time;
     }
 
+    function validCommand(d) {
+      return d.keys().hasAll(['uid', 'kind', 'amount', 'createdAt']) && d.keys().hasOnly(['uid', 'kind', 'amount', 'createdAt'])
+        && d.uid is string && d.uid.size() >= 1 && d.uid.size() <= 128
+        && d.kind in ['money', 'reset']
+        // 한 번에 넣거나 빼는 돈: ±1조 원까지
+        && d.amount is int && d.amount >= -1000000000000 && d.amount <= 1000000000000
+        && d.createdAt == request.time;
+    }
+
     match /records/{recordId} {
       allow read: if true;
-      allow create: if signedIn() && recordId.size() <= 64 && validRecord(request.resource.data);
-      allow update, delete: if false;
+      allow create: if signedIn() && !banned() && recordId.size() <= 64 && validRecord(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     match /saves/{uid} {
-      allow read, delete: if isOwner(uid);
-      allow create, update: if isOwner(uid) && validSave(request.resource.data);
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow delete: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid) && !banned() && validSave(request.resource.data);
+    }
+
+    // 비밀 코드. 콘솔에서만 만들고 본다
+    match /config/{doc} {
+      allow read, write: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasAll(['code', 'at']) && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.code == get(/databases/$(database)/documents/config/admin).data.code
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if isOwner(uid);
+    }
+
+    match /commands/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() && validCommand(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    match /bans/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['nickname', 'at']) && request.resource.data.keys().hasOnly(['nickname', 'at'])
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() <= 40
+        && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     match /{document=**} {

@@ -4,13 +4,16 @@ import { MARGIN } from '../core/config';
 import { onAction, runMonth, toggleGoldenHand } from '../core/awards';
 import { titleDef } from '../core/progress';
 import { learnSkill } from '../core/skills';
-import type { GameState } from '../core/state';
+import { applyAdminMoney, type GameState } from '../core/state';
 import {
   buy, cancelOrder, depositIn, depositOut, donate, marginEligible, placeOrder, repayLoan, sell, subscribeIpo,
 } from '../core/trade';
 import { openIpoOffers } from '../core/turn';
 import type { MarketSim } from '../engine/market';
 import type { Account } from '../net/account';
+import {
+  checkAdmin, claimAdmin, deleteRecord, doneCommand, leaveAdmin, loadAdminData, myCommands, resetPlayer, sendCommand, setBan,
+} from '../net/admin';
 import { buildRecord, newRecordId } from '../net/record';
 import type { CloudStatus, SaveSync } from '../net/sync';
 import { flushQueue, pendingCount, pendingIds, queueRecord, type FlushResult } from '../net/upload';
@@ -20,6 +23,7 @@ import { modalHtml } from './modals';
 import { header, tabbar, type Route } from './parts';
 import { mainScreen } from './screens/main';
 import { indexScreen } from './screens/indexes';
+import { adminEntry, adminScreen, type AdminView } from './screens/admin';
 import { cloudText, profileScreen, rankingScreen, skillsScreen } from './screens/others';
 import { parseQty, parseWon, quickQty, tradeScreen } from './screens/trade';
 import { newUi, type UiState } from './types';
@@ -29,12 +33,17 @@ export interface AppHooks {
   newGame: () => Promise<void>;
   /** 로그아웃. synced = 계정에 다 올렸음 */
   logout: (synced: boolean) => Promise<void>;
+  /** 관리자가 판을 지웠을 때: 이 기기 판도 지우고 새 판 만들기 화면으로 */
+  reset: (notice: string) => Promise<void>;
 }
 
 export class App {
   ui: UiState = newUi();
   private toastTimer = 0;
   private loggingOut = false;
+  private pulling = false;
+  private admin = false;
+  private adm: AdminView = { data: null, loading: false, error: '', inputs: {} };
 
   constructor(
     private root: HTMLElement,
@@ -62,6 +71,44 @@ export class App {
     window.addEventListener('online', () => {
       if (pendingCount() > 0) void flushQueue().then((r) => this.afterFlush(r, false));
     });
+    void this.pullCommands();
+    void checkAdmin(account.uid).then((a) => {
+      this.admin = a;
+      if (this.ui.route === 'profile') this.render();
+    });
+  }
+
+  /** 관리자가 보낸 명령 받기 (게임을 열 때와 다음 달로 넘길 때) */
+  private async pullCommands(): Promise<void> {
+    if (this.pulling) return;
+    this.pulling = true;
+    try {
+      const cmds = await myCommands(this.account.uid);
+      if (!cmds.length) return;
+      if (cmds.some((c) => c.kind === 'reset')) {
+        await Promise.all(cmds.map((c) => doneCommand(c.id)));
+        await this.hooks.reset('관리자가 판을 지웠어요. 새로 시작해 주세요');
+        return;
+      }
+      let total = 0;
+      let changed = false;
+      for (const c of cmds) {
+        const d = applyAdminMoney(this.s, c.id, c.amount);
+        if (d !== null) {
+          total += d;
+          changed = true;
+        }
+      }
+      if (changed) {
+        this.save();
+        this.toast(total >= 0 ? `관리자가 ${money(total)}을 넣었어요` : `관리자가 ${money(-total)}을 뺐어요`);
+        this.render();
+      }
+      // 계정 저장에 반영된 뒤에 명령을 지운다 (다른 기기에서 열어도 돈이 맞게)
+      if (await this.sync.flush()) for (const c of cmds) await doneCommand(c.id);
+    } finally {
+      this.pulling = false;
+    }
   }
 
   /** 최종 결산 기록을 대기열에 넣고 올린다 (한 판에 한 번) */
@@ -102,7 +149,8 @@ export class App {
       case 'index': body = indexScreen(c); break;
       case 'skills': body = skillsScreen(c); break;
       case 'ranking': body = rankingScreen(); break;
-      case 'profile': body = profileScreen(c, { email: this.account.email, cloud: this.sync.status }); break;
+      case 'profile': body = profileScreen(c, { email: this.account.email, cloud: this.sync.status }) + adminEntry(this.admin, this.adm.inputs['adm-code'] ?? ''); break;
+      case 'admin': body = this.admin ? adminScreen(this.adm) : adminEntry(false, ''); break;
     }
     this.root.innerHTML = `${header(this.s, r)}<main class="page${r === 'main' ? ' has-next' : ''}" id="page">${body}</main>${tabbar(r)}${modalHtml(c, this.ui)}${this.ui.toast ? `<div class="toast" role="status">${this.ui.toast}</div>` : ''}`;
 
@@ -176,6 +224,10 @@ export class App {
   // ------------------------------------------------------------------ 입력
   private onInput(e: Event): void {
     const t = e.target as HTMLInputElement;
+    if (t.id.startsWith('adm-')) {
+      this.adm.inputs[t.id] = t.value;
+      return;
+    }
     const k = t.dataset.input;
     if (!k) return;
     if (k === 'search') this.ui.search = t.value;
@@ -372,6 +424,18 @@ export class App {
       case 'logout':
         void this.logout();
         return;
+      case 'admin-claim':
+      case 'admin-leave':
+      case 'admin-open':
+      case 'adm-refresh':
+      case 'adm-give':
+      case 'adm-take':
+      case 'adm-reset':
+      case 'adm-ban':
+      case 'adm-unban':
+      case 'adm-delrec':
+        void this.adminAction(act, arg);
+        return;
       default:
         return;
     }
@@ -425,6 +489,105 @@ export class App {
     this.save();
   }
 
+  // ------------------------------------------------------------------ 관리자
+  private async loadAdmin(): Promise<void> {
+    this.adm.loading = true;
+    this.adm.error = '';
+    this.render();
+    try {
+      this.adm.data = await loadAdminData();
+    } catch {
+      this.adm.error = '불러오지 못했어요. 인터넷 연결을 확인하거나, 보안 규칙이 최신인지 확인해 주세요';
+    }
+    this.adm.loading = false;
+    if (this.ui.route === 'admin') this.render();
+  }
+
+  private async adminAction(act: string, arg: string): Promise<void> {
+    const uid = this.account.uid;
+    const who = this.adm.data?.players.find((p) => p.uid === arg);
+    const name = who ? `${who.nickname}#${who.tag}` : arg.slice(0, 8);
+    const run = async (job: () => Promise<void>, done: string) => {
+      try {
+        await job();
+        this.toast(done);
+        await this.loadAdmin();
+      } catch {
+        this.toast('실패했어요. 인터넷 연결이나 권한을 확인해 주세요');
+        this.render();
+      }
+    };
+    switch (act) {
+      case 'admin-claim': {
+        const code = (this.adm.inputs['adm-code'] ?? '').trim();
+        if (!code) return;
+        const r = await claimAdmin(uid, code);
+        if (r === 'ok') {
+          this.admin = true;
+          this.adm.inputs['adm-code'] = '';
+          this.toast('관리자가 됐어요');
+        } else this.toast(r === 'wrong' ? '코드가 틀렸어요' : '인터넷 연결을 확인해 주세요');
+        this.render();
+        return;
+      }
+      case 'admin-leave':
+        if (!window.confirm('이 계정의 관리자 권한을 내려놓을까요? 다시 하려면 코드를 또 넣어야 해요')) return;
+        try {
+          await leaveAdmin(uid);
+          this.admin = false;
+          this.ui.route = 'profile';
+        } catch {
+          this.toast('실패했어요');
+        }
+        this.render();
+        return;
+      case 'admin-open':
+        this.ui.route = 'admin';
+        window.scrollTo(0, 0);
+        await this.loadAdmin();
+        return;
+      case 'adm-refresh':
+        await this.loadAdmin();
+        return;
+      case 'adm-give':
+      case 'adm-take': {
+        const v = parseWon(this.adm.inputs[`adm-amt-${arg}`] ?? '');
+        if (!(v > 0)) {
+          this.toast('금액을 넣어 주세요');
+          this.render();
+          return;
+        }
+        const amt = act === 'adm-give' ? v : -v;
+        if (!window.confirm(`${name}에게 ${money(v)}을 ${amt > 0 ? '넣을까요' : '뺄까요'}?`)) return;
+        this.adm.inputs[`adm-amt-${arg}`] = '';
+        await run(() => sendCommand(arg, 'money', amt), `${name}: ${money(v)} ${amt > 0 ? '넣기' : '빼기'} 보냄`);
+        if (arg === uid) void this.pullCommands();
+        return;
+      }
+      case 'adm-reset':
+        if (!window.confirm(`${name}의 판을 지울까요? 되돌릴 수 없어요`)) return;
+        await run(() => resetPlayer(arg), `${name}의 판을 지웠어요`);
+        if (arg === uid) void this.pullCommands();
+        return;
+      case 'adm-ban':
+        if (arg === uid) {
+          this.toast('자기 계정은 막을 수 없어요');
+          this.render();
+          return;
+        }
+        if (!window.confirm(`${name}을 막을까요? 판 저장과 기록 올리기가 안 돼요`)) return;
+        await run(() => setBan(arg, true, name), `${name}을 막았어요`);
+        return;
+      case 'adm-unban':
+        await run(() => setBan(arg, false), '막기를 풀었어요');
+        return;
+      case 'adm-delrec':
+        if (!window.confirm('이 결산 기록을 지울까요? 되돌릴 수 없어요')) return;
+        await run(() => deleteRecord(arg), '기록을 지웠어요');
+        return;
+    }
+  }
+
   // ------------------------------------------------------------------ 다음 달
   private busy = false;
 
@@ -450,6 +613,7 @@ export class App {
       this.ui.route = 'main';
       window.scrollTo(0, 0);
       this.render();
+      void this.pullCommands();
     } finally {
       this.busy = false;
     }
