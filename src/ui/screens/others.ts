@@ -50,8 +50,6 @@ export function profileScreen(c: Ctx): string {
 <div class="kv"><span>총자산</span><span class="num">${money(sm.net)}</span></div>
 <div class="kv"><span>수익률</span><span class="num ${sm.totalRate >= 0 ? 'up' : 'down'}">${pct(sm.totalRate)}</span></div>
 <div class="kv"><span>누적 기부</span><span class="num">${money(s.donatedTotal)}</span></div>
-<div class="kv"><span>시드 번호</span><span class="num">${s.seed}${s.seedMode === 'chosen' ? ' (직접 고름)' : ''}</span></div>
-<span class="muted" style="font-size:12px">친구가 같은 시드 번호로 시작하면 같은 시장 흐름으로 대결할 수 있음</span>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-soft" data-action="donate-open">기부하기</button><button type="button" class="btn-soft" data-action="newgame-open">새 판 시작</button></div></section></div>
 <section class="card"><h2>칭호 도감 <span class="muted num" style="font-size:14px;font-weight:400">${s.titles.length}/${TITLE_DEFS.length}</span></h2>
 <span class="muted" style="font-size:13px">얻은 칭호를 누르면 대표 칭호로 이름 위에 붙음</span>${groups}</section>`;

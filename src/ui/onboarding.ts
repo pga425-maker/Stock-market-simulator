@@ -1,6 +1,6 @@
-// 시작 화면: 닉네임(#번호 자동), 프로필 색 12개 + 직접 고르기, 무작위 판 / 시드 번호로 시작
+// 시작 화면: 닉네임(#번호 자동), 프로필 색 12개 + 직접 고르기. 판은 늘 무작위 시드로 시작
 
-import { isValidSeed, makeRandomSeed, makeRandomTag, SEED_MAX } from '../core/rng';
+import { makeRandomSeed, makeRandomTag } from '../core/rng';
 import { isValidNickname, NICKNAME_MAX, PROFILE_COLORS, type NewGameOptions } from '../core/state';
 import { esc } from './format';
 import { avatar } from './parts';
@@ -13,8 +13,6 @@ interface OnbState {
   h: number;
   sat: number;
   val: number;
-  seedMode: 'random' | 'chosen';
-  seedText: string;
   err: string;
 }
 
@@ -46,7 +44,7 @@ export function hexToHsv(hex: string): { h: number; s: number; v: number } {
 export function mountOnboarding(root: HTMLElement, onStart: (o: NewGameOptions) => void): void {
   const st: OnbState = {
     nickname: '', tag: makeRandomTag(), color: PROFILE_COLORS[0].hex, custom: false,
-    h: 40, sat: 0.55, val: 0.91, seedMode: 'random', seedText: '', err: '',
+    h: 40, sat: 0.55, val: 0.91, err: '',
   };
 
   const render = () => {
@@ -65,8 +63,6 @@ ${st.custom ? `<div class="picker"><div style="flex:1 1 auto;display:flex;flex-d
 <label class="field" style="width:110px">색 코드<input id="hex" maxlength="7" value="${st.color}" autocomplete="off"></label></div>` : ''}
 </div>
 <div style="flex:1 1 280px;display:flex;flex-direction:column;gap:16px">
-<div class="field">어떤 판으로 할까요?<div class="modechoice"><button type="button" data-mode="random" aria-pressed="${st.seedMode === 'random'}">무작위 판<small>판마다 시장 흐름이 다름</small></button><button type="button" data-mode="chosen" aria-pressed="${st.seedMode === 'chosen'}">시드 번호로<small>친구와 같은 판 대결</small></button></div></div>
-${st.seedMode === 'chosen' ? `<label class="field">시드 번호 (1 ~ ${SEED_MAX.toLocaleString('ko-KR')})<input id="seed" inputmode="numeric" autocomplete="off" value="${esc(st.seedText)}" placeholder="예: 20250101"></label>` : ''}
 <div class="err" role="status" id="err">${esc(st.err)}</div>
 <button type="submit" class="btn-gold" style="width:100%">시작하기</button>
 <span class="muted" style="font-size:12px;text-align:center">게임은 이 기기에 저장됨. 2026년 12월까지는 실제 시세, 그 뒤는 가상 시세</span>
@@ -108,18 +104,11 @@ ${st.seedMode === 'chosen' ? `<label class="field">시드 번호 (1 ~ ${SEED_MAX
       render();
       return;
     }
-    const md = t.closest<HTMLElement>('[data-mode]');
-    if (md) {
-      st.seedMode = md.dataset.mode as 'random' | 'chosen';
-      st.err = '';
-      render();
-    }
   };
 
   root.oninput = (e) => {
     const t = e.target as HTMLInputElement;
     if (t.id === 'nick') { st.nickname = t.value; updatePreview(); }
-    else if (t.id === 'seed') st.seedText = t.value;
     else if (t.id === 'hex') {
       const v = t.value.trim().toUpperCase();
       if (/^#[0-9A-F]{6}$/.test(v)) {
@@ -163,17 +152,6 @@ ${st.seedMode === 'chosen' ? `<label class="field">시드 번호 (1 ~ ${SEED_MAX
       return;
     }
     st.nickname = nick;
-    let seed = makeRandomSeed();
-    if (st.seedMode === 'chosen') {
-      const n = Number(st.seedText.replace(/[,\s]/g, ''));
-      if (!isValidSeed(n)) {
-        st.err = `시드 번호는 1부터 ${SEED_MAX.toLocaleString('ko-KR')}까지의 정수`;
-        render();
-        root.querySelector<HTMLInputElement>('#seed')?.focus();
-        return;
-      }
-      seed = n;
-    }
-    onStart({ nickname: nick, tag: st.tag, color: st.color.toUpperCase(), seed, seedMode: st.seedMode });
+    onStart({ nickname: nick, tag: st.tag, color: st.color.toUpperCase(), seed: makeRandomSeed(), seedMode: 'random' });
   };
 }

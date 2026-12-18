@@ -78,7 +78,7 @@ ${titlesLine(m.newTitles)}
       return `${head('2035년 12월 최종 결산', s.phase !== 'finished')}
 <div class="disp goldtext num" style="font-size:44px">${money(sm.net)}</div>
 <div class="num ${updown(sm.totalRate)}" style="font-size:18px">1,000만 원 → 수익률 ${pct(sm.totalRate)}</div>
-<div class="inset" style="display:flex;flex-direction:column;gap:4px"><div class="kv"><span>기부 총액</span><span class="num">${money(s.donatedTotal)}</span></div><div class="kv"><span>받은 칭호</span><span class="num">${s.titles.length}개</span></div><div class="kv"><span>레벨</span><span class="num">Lv.${s.level}</span></div><div class="kv"><span>시드 번호</span><span class="num">${s.seed}</span></div></div>
+<div class="inset" style="display:flex;flex-direction:column;gap:4px"><div class="kv"><span>기부 총액</span><span class="num">${money(s.donatedTotal)}</span></div><div class="kv"><span>받은 칭호</span><span class="num">${s.titles.length}개</span></div><div class="kv"><span>레벨</span><span class="num">Lv.${s.level}</span></div></div>
 ${titleBadge(s.featuredTitle)}
 <div style="display:flex;flex-direction:column;gap:6px"><b>이번 판의 줄기: ${esc(TRACK_NAMES[rv.track as TrackId] ?? rv.track)}</b>${acts}<span class="muted" style="font-size:12px">AI 지수 과열선은 ${rv.overheatLine}였음</span></div>
 <span class="muted" style="font-size:13px">${uploadNote(ui.upload)}</span>
