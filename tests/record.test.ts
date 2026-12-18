@@ -17,13 +17,13 @@ describe('결산 기록 올리기', () => {
     s.titles = ['first_buy', 'don1'];
     s.featuredTitle = 'don1';
     s.donatedTotal = 500_000;
-    const r = buildRecord(s, 'B', 31_234_567.6);
-    expect(Object.keys(r).sort()).toEqual(['color', 'donated', 'featuredTitle', 'finalAssets', 'nickname', 'returnRate', 'seed', 'tag', 'titles', 'track', 'version'].sort());
+    const r = buildRecord(s, 'B', 31_234_567.6, 'uid123');
+    expect(Object.keys(r).sort()).toEqual(['color', 'donated', 'featuredTitle', 'finalAssets', 'nickname', 'returnRate', 'seed', 'tag', 'titles', 'track', 'version', 'uid'].sort());
     expect(r.finalAssets).toBe(31_234_568);
     expect(r.returnRate).toBe(2.1235);
     expect(r.track).toBe('B');
-    expect(buildRecord(game(), 'A', -5).finalAssets).toBe(0);
-    expect(buildRecord(game(), 'A', 0).featuredTitle).toBe('');
+    expect(buildRecord(game(), 'A', -5, 'u').finalAssets).toBe(0);
+    expect(buildRecord(game(), 'A', 0, 'u').featuredTitle).toBe('');
   });
 
   it('문서 번호와 저장 형식 검사', () => {
@@ -38,7 +38,7 @@ describe('결산 기록 올리기', () => {
 
   it('대기열: 같은 번호는 한 번만, 저장했다가 다시 읽기, 깨진 값은 무시', () => {
     const st = new Mem();
-    const r = buildRecord(game(), 'A', 1e7);
+    const r = buildRecord(game(), 'A', 1e7, 'u');
     let q = enqueue([], 'id1', r);
     q = enqueue(q, 'id1', r);
     q = enqueue(q, 'id2', r);

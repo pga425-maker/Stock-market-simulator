@@ -41,7 +41,11 @@ export function hexToHsv(hex: string): { h: number; s: number; v: number } {
   return { h: (h + 360) % 360, s: max ? d / max : 0, v: max };
 }
 
-export function mountOnboarding(root: HTMLElement, onStart: (o: NewGameOptions) => void): void {
+export function mountOnboarding(
+  root: HTMLElement,
+  onStart: (o: NewGameOptions) => void,
+  opts: { notice?: string; onLogout?: () => void } = {},
+): void {
   const st: OnbState = {
     nickname: '', tag: makeRandomTag(), color: PROFILE_COLORS[0].hex, custom: false,
     h: 40, sat: 0.55, val: 0.91, err: '',
@@ -63,9 +67,11 @@ ${st.custom ? `<div class="picker"><div style="flex:1 1 auto;display:flex;flex-d
 <label class="field" style="width:110px">색 코드<input id="hex" maxlength="7" value="${st.color}" autocomplete="off"></label></div>` : ''}
 </div>
 <div style="flex:1 1 280px;display:flex;flex-direction:column;gap:16px">
+${opts.notice ? `<div class="auth-info" role="status">${esc(opts.notice)}</div>` : ''}
 <div class="err" role="status" id="err">${esc(st.err)}</div>
 <button type="submit" class="btn-gold" style="width:100%">시작하기</button>
-<span class="muted" style="font-size:12px;text-align:center">게임은 이 기기에 저장됨. 2026년 12월까지는 실제 시세, 그 뒤는 가상 시세</span>
+<span class="muted" style="font-size:12px;text-align:center">게임은 계정에 저장됨. 2026년 12월까지는 실제 시세, 그 뒤는 가상 시세</span>
+${opts.onLogout ? '<button type="button" class="btn-line" data-logout style="align-self:center">다른 계정으로 로그인</button>' : ''}
 </div></form></main>`;
   };
 
@@ -90,9 +96,14 @@ ${st.custom ? `<div class="picker"><div style="flex:1 1 auto;display:flex;flex-d
   };
 
   render();
+  root.onkeydown = null;
 
   root.onclick = (e) => {
     const t = e.target as HTMLElement;
+    if (t.closest('[data-logout]')) {
+      opts.onLogout?.();
+      return;
+    }
     const sw = t.closest<HTMLElement>('[data-color]');
     if (sw) {
       const c = sw.dataset.color!;

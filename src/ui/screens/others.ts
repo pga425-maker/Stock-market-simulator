@@ -2,6 +2,7 @@
 
 import { levelName, TIER_NAMES, TITLE_DEFS, THRESHOLDS, type Tier } from '../../core/progress';
 import { BRANCH_NAMES, canLearn, SKILL_DEFS, skillLevel, type Branch } from '../../core/skills';
+import type { CloudStatus } from '../../net/sync';
 import { summary, type Ctx } from '../data';
 import { esc, money, pct } from '../format';
 import { avatar, tierBadge, titleBadge } from '../parts';
@@ -27,7 +28,7 @@ export function skillsScreen(c: Ctx): string {
 
 const TIERS: Tier[] = ['common', 'rare', 'hero', 'legend', 'myth'];
 
-export function profileScreen(c: Ctx): string {
+export function profileScreen(c: Ctx, acct: { email: string; cloud: CloudStatus }): string {
   const s = c.s;
   const sm = summary(c);
   const owned = new Set(s.titles);
@@ -52,11 +53,25 @@ export function profileScreen(c: Ctx): string {
 <div class="kv"><span>누적 기부</span><span class="num">${money(s.donatedTotal)}</span></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-soft" data-action="donate-open">기부하기</button><button type="button" class="btn-soft" data-action="newgame-open">새 판 시작</button></div></section></div>
 <section class="card"><h2>칭호 도감 <span class="muted num" style="font-size:14px;font-weight:400">${s.titles.length}/${TITLE_DEFS.length}</span></h2>
-<span class="muted" style="font-size:13px">얻은 칭호를 누르면 대표 칭호로 이름 위에 붙음</span>${groups}</section>`;
+<span class="muted" style="font-size:13px">얻은 칭호를 누르면 대표 칭호로 이름 위에 붙음</span>${groups}</section>
+<section class="card"><h2>계정</h2>
+<div class="kv"><span>로그인</span><span style="overflow-wrap:anywhere;text-align:right">${esc(acct.email)}</span></div>
+<div class="kv"><span>저장</span><span id="cloud-status">${cloudText(acct.cloud)}</span></div>
+<span class="muted" style="font-size:12px">이메일은 나만 보여요. 다른 기기에서 같은 계정으로 로그인하면 이어서 할 수 있어요</span>
+<div><button type="button" class="btn-line" data-action="logout">로그아웃</button></div></section>`;
 }
 
 export function rankingScreen(): string {
   return `<section class="card hero" style="align-items:flex-start"><h2>순위표</h2>
 <p style="margin:0;color:var(--text-2)">판이 끝나면 기록이 자동으로 올라감. 친구들 기록과 비교하는 순위표는 다음 업데이트에서 열림.</p>
-<span class="muted" style="font-size:13px">올라가는 것: 닉네임, 번호, 프로필 색, 칭호, 최종 자산, 수익률, 기부 총액, 시드 번호. 다른 개인 정보는 받지 않음. 무한 모드 기록은 올라가지 않음</span></section>`;
+<span class="muted" style="font-size:13px">올라가는 것: 닉네임, 번호, 프로필 색, 칭호, 최종 자산, 수익률, 기부 총액, 시드 번호, 계정 번호(이메일 아님). 로그인 이메일은 순위표에 안 나옴. 무한 모드 기록은 올라가지 않음</span></section>`;
+}
+
+export function cloudText(st: CloudStatus): string {
+  switch (st) {
+    case 'saved': return '계정에 저장됨';
+    case 'saving': return '계정에 올리는 중';
+    case 'offline': return '인터넷이 끊겨 기기에만 저장됨 (연결되면 올림)';
+    case 'denied': return '계정 저장이 거절됨';
+  }
 }

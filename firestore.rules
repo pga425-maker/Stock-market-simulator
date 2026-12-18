@@ -1,7 +1,8 @@
 rules_version = '2';
 
 // 모의주식 Firestore 보안 규칙
-// - records(결산 기록): 누구나 읽기 가능, 새 기록 추가만 가능 (수정·삭제 불가)
+// - records(결산 기록): 누구나 읽기 가능, 로그인한 사람이 자기 계정 번호로 새 기록 추가만 가능 (수정·삭제 불가)
+// - saves(계정별 판 저장): 그 계정만 읽기·쓰기·지우기 가능
 // - 올릴 때 필드 이름, 종류, 값 범위를 검사한다
 // - 나머지 컬렉션은 전부 막는다
 // 바꾸면 Firebase 콘솔 > Firestore Database > 규칙 탭에 붙여 넣고 [게시]를 눌러야 적용된다
@@ -9,12 +10,24 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validNickname(v) {
+      // 닉네임: 게임에서는 12자까지. 이모지처럼 글자 수를 다르게 세는 경우를 생각해 24까지 허용
+      return v is string && v.size() >= 1 && v.size() <= 24;
+    }
+
     function validRecord(d) {
       let fields = ['nickname', 'tag', 'color', 'featuredTitle', 'titles', 'finalAssets',
-                    'returnRate', 'donated', 'seed', 'track', 'version', 'createdAt'];
+                    'returnRate', 'donated', 'seed', 'track', 'version', 'uid', 'createdAt'];
       return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
-        // 닉네임: 게임에서는 12자까지. 이모지처럼 글자 수를 다르게 세는 경우를 생각해 24까지 허용
-        && d.nickname is string && d.nickname.size() >= 1 && d.nickname.size() <= 24
+        && validNickname(d.nickname)
         && d.tag is string && d.tag.matches('[0-9]{4}')
         && d.color is string && d.color.matches('#[0-9A-Fa-f]{6}')
         && d.featuredTitle is string && d.featuredTitle.size() <= 40
@@ -27,14 +40,34 @@ service cloud.firestore {
         && d.seed is int && d.seed >= 1 && d.seed <= 99999999
         && d.track in ['A', 'B', 'C']
         && d.version is string && d.version.size() >= 1 && d.version.size() <= 20
+        // 자기 계정 번호로만 올릴 수 있음
+        && d.uid == request.auth.uid
         // 올린 시간은 서버 시간이어야 함 (기기 시계로 꾸밀 수 없게)
         && d.createdAt == request.time;
     }
 
+    function validSave(d) {
+      let fields = ['state', 'formatVersion', 'nickname', 'tag', 'monthIndex', 'phase', 'savedAt'];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        // 판 전체를 글로 저장 (끝까지 한 판이 약 12KB. 넉넉히 50만 자까지)
+        && d.state is string && d.state.size() >= 2 && d.state.size() <= 500000
+        && d.formatVersion is int && d.formatVersion >= 1 && d.formatVersion <= 1000
+        && validNickname(d.nickname)
+        && d.tag is string && d.tag.matches('[0-9]{4}')
+        && d.monthIndex is int && d.monthIndex >= 0 && d.monthIndex <= 100000
+        && d.phase in ['playing', 'finished', 'infinite']
+        && d.savedAt == request.time;
+    }
+
     match /records/{recordId} {
       allow read: if true;
-      allow create: if recordId.size() <= 64 && validRecord(request.resource.data);
+      allow create: if signedIn() && recordId.size() <= 64 && validRecord(request.resource.data);
       allow update, delete: if false;
+    }
+
+    match /saves/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validSave(request.resource.data);
     }
 
     match /{document=**} {

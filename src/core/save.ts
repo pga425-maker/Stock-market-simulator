@@ -1,11 +1,16 @@
-// 저장·불러오기 (브라우저 localStorage)
+// 저장·불러오기 (브라우저 localStorage. 계정 저장은 net/sync.ts가 이걸 쓰고 Firestore에도 올린다)
 // - 저장할 때 바로 전 저장을 예비 칸에 남겨 둔다. 본 저장이 깨지면 예비 칸에서 불러온다
 // - 저장 형식 번호가 옛날 것이면 MIGRATIONS로 한 칸씩 올려서 불러온다
 
 import { SAVE_FORMAT_VERSION, validateState, type GameState } from './state';
 
+/** 계정 없이 하던 때의 저장 칸 (첫 로그인 때 계정으로 옮길 수 있게 남겨 둔다) */
 export const SAVE_KEY = 'mojusik.save';
 export const BACKUP_KEY = 'mojusik.save.prev';
+
+/** 계정마다 따로 쓰는 저장 칸 */
+export const slotKey = (uid: string) => `${SAVE_KEY}.u.${uid}`;
+const backupOf = (key: string) => `${key}.prev`;
 
 /** localStorage와 같은 모양. 시험할 때는 메모리용으로 바꿔 끼운다 */
 export interface KeyValueStorage {
@@ -55,7 +60,8 @@ export type LoadResult =
   | { ok: true; state: GameState; fromBackup: boolean }
   | { ok: false; reason: 'empty' | 'broken'; detail?: string };
 
-function parse(raw: string): GameState {
+/** 저장 글을 게임 상태로 바꾼다. 깨졌거나 값이 이상하면 오류를 던진다 */
+export function parseSave(raw: string): GameState {
   const file = JSON.parse(raw) as SaveFile;
   if (typeof file !== 'object' || file === null || typeof file.state !== 'object' || file.state === null)
     throw new Error('저장 파일 모양이 아님');
@@ -65,29 +71,32 @@ function parse(raw: string): GameState {
   return migrated as unknown as GameState;
 }
 
-export function saveGame(storage: KeyValueStorage, state: GameState, now?: Date): void {
+/** 저장하고 저장한 글을 돌려준다 */
+export function saveGame(storage: KeyValueStorage, state: GameState, now?: Date, key = SAVE_KEY): string {
   const problems = validateState(state);
   if (problems.length > 0) throw new Error(`잘못된 상태는 저장하지 않음: ${problems.join(', ')}`);
-  const prev = storage.getItem(SAVE_KEY);
-  if (prev !== null) storage.setItem(BACKUP_KEY, prev);
-  storage.setItem(SAVE_KEY, serialize(state, now));
+  const prev = storage.getItem(key);
+  if (prev !== null) storage.setItem(backupOf(key), prev);
+  const text = serialize(state, now);
+  storage.setItem(key, text);
+  return text;
 }
 
-export function loadGame(storage: KeyValueStorage): LoadResult {
-  const main = storage.getItem(SAVE_KEY);
-  const backup = storage.getItem(BACKUP_KEY);
+export function loadGame(storage: KeyValueStorage, key = SAVE_KEY): LoadResult {
+  const main = storage.getItem(key);
+  const backup = storage.getItem(backupOf(key));
   if (main === null && backup === null) return { ok: false, reason: 'empty' };
   let detail = '';
   if (main !== null) {
     try {
-      return { ok: true, state: parse(main), fromBackup: false };
+      return { ok: true, state: parseSave(main), fromBackup: false };
     } catch (e) {
       detail = String(e);
     }
   }
   if (backup !== null) {
     try {
-      return { ok: true, state: parse(backup), fromBackup: true };
+      return { ok: true, state: parseSave(backup), fromBackup: true };
     } catch (e) {
       detail += ` / 예비: ${String(e)}`;
     }
@@ -95,9 +104,9 @@ export function loadGame(storage: KeyValueStorage): LoadResult {
   return { ok: false, reason: 'broken', detail };
 }
 
-export function deleteSave(storage: KeyValueStorage): void {
-  storage.removeItem(SAVE_KEY);
-  storage.removeItem(BACKUP_KEY);
+export function deleteSave(storage: KeyValueStorage, key = SAVE_KEY): void {
+  storage.removeItem(key);
+  storage.removeItem(backupOf(key));
 }
 
 /** 브라우저 저장소. 막혀 있으면(사생활 보호 모드 등) null */

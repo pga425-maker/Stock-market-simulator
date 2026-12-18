@@ -1,19 +1,10 @@
 // 최종 결산 기록을 Firebase Firestore(records 컬렉션)에 올린다.
-// Firebase 코드는 결산 때나 대기열이 있을 때만 불러온다 (게임 첫 화면을 무겁게 하지 않으려고)
+// 로그인한 계정의 기록만 올린다 (다른 계정으로 바뀌면 그 계정 기록은 기다림)
 
+import { errCode, firebaseAuth, firestore, withTimeout } from './firebase';
 import { enqueue, MAX_DENIED, readQueue, writeQueue, type GameRecord, type QueueItem } from './record';
 
 export const RECORDS = 'records';
-
-// Firebase 웹 설정 (docs/FIREBASE_CONFIG.js와 같은 값, 공개 정보)
-const firebaseConfig = {
-  apiKey: 'AIzaSyAR0RTR9guIFwGT_6YEbKrotG1efx3UBO8',
-  authDomain: 'stock-market-simulator-63e9f.firebaseapp.com',
-  projectId: 'stock-market-simulator-63e9f',
-  storageBucket: 'stock-market-simulator-63e9f.firebasestorage.app',
-  messagingSenderId: '95426265082',
-  appId: '1:95426265082:web:43499bb5b69592e4a12e43',
-};
 
 function storage(): Storage | null {
   try {
@@ -31,23 +22,6 @@ const store = (q: QueueItem[]) => {
   else memQueue = q;
 };
 
-let dbPromise: Promise<typeof import('firebase/firestore/lite') & { db: import('firebase/firestore/lite').Firestore }> | null = null;
-function firestore() {
-  dbPromise ??= (async () => {
-    const [{ initializeApp }, fs] = await Promise.all([import('firebase/app'), import('firebase/firestore/lite')]);
-    const app = initializeApp(firebaseConfig);
-    return { ...fs, db: fs.getFirestore(app) };
-  })();
-  return dbPromise;
-}
-
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return new Promise((ok, no) => {
-    const t = setTimeout(() => no(Object.assign(new Error('timeout'), { code: 'timeout' })), ms);
-    p.then((v) => { clearTimeout(t); ok(v); }, (e: unknown) => { clearTimeout(t); no(e); });
-  });
-}
-
 export type FlushResult = { sent: number; left: number; offline: boolean };
 
 let flushing: Promise<FlushResult> | null = null;
@@ -59,8 +33,13 @@ export function flushQueue(): Promise<FlushResult> {
     let offline = false;
     try {
       if (!load().length) return { sent: 0, left: 0, offline: false };
+      const uid = (await withTimeout(firebaseAuth(), 20_000)).auth.currentUser?.uid;
+      if (!uid) return { sent: 0, left: load().length, offline: false };
       const fs = await withTimeout(firestore(), 20_000);
       for (const item of load()) {
+        // 로그인 기능이 생기기 전에 넣어 둔 기록에는 계정 번호가 없어서 지금 계정 것으로 올린다
+        if (!item.data.uid) item.data = { ...item.data, uid };
+        if (item.data.uid !== uid) continue;
         const ref = fs.doc(fs.db, RECORDS, item.id);
         let done = false;
         let denied = false;
@@ -68,8 +47,7 @@ export function flushQueue(): Promise<FlushResult> {
           await withTimeout(fs.setDoc(ref, { ...item.data, createdAt: fs.serverTimestamp() }), 15_000);
           done = true;
         } catch (e) {
-          const code = (e as { code?: string }).code;
-          if (code === 'permission-denied') {
+          if (errCode(e) === 'permission-denied') {
             // 이미 올라간 기록을 다시 올리면(수정으로 봄) 거절된다. 그럴 땐 올라가 있는지 확인
             try {
               const snap = await withTimeout(fs.getDoc(ref), 15_000);
@@ -94,7 +72,6 @@ export function flushQueue(): Promise<FlushResult> {
       }
     } catch {
       offline = true;
-      dbPromise = null;
     }
     return { sent, left: load().length, offline };
   })().finally(() => {

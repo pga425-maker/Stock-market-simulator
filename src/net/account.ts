@@ -1,0 +1,78 @@
+// 계정: 이메일 + 비밀번호 로그인, 가입, 비밀번호 재설정 메일, 로그아웃
+// 이메일은 Firebase 로그인에만 쓴다. Firestore 문서나 다른 사람 화면에는 넣지 않는다
+
+import { errCode, firebaseAuth, withTimeout } from './firebase';
+
+export interface Account {
+  uid: string;
+  email: string;
+}
+
+/** 비밀번호 최소 길이 (Firebase 기본은 6자. 이메일을 서로 알기 때문에 조금 더 길게 받는다) */
+export const PASSWORD_MIN = 8;
+
+const toAccount = (u: { uid: string; email: string | null }): Account => ({ uid: u.uid, email: u.email ?? '' });
+
+/** 이 브라우저에 로그인돼 있던 계정 (없으면 null) */
+export async function currentAccount(): Promise<Account | null> {
+  const { auth } = await withTimeout(firebaseAuth(), 20_000);
+  await auth.authStateReady();
+  return auth.currentUser ? toAccount(auth.currentUser) : null;
+}
+
+export async function signIn(email: string, password: string): Promise<Account> {
+  const { auth, signInWithEmailAndPassword } = await firebaseAuth();
+  const c = await withTimeout(signInWithEmailAndPassword(auth, email.trim(), password), 20_000);
+  return toAccount(c.user);
+}
+
+export async function signUp(email: string, password: string): Promise<Account> {
+  const { auth, createUserWithEmailAndPassword } = await firebaseAuth();
+  const c = await withTimeout(createUserWithEmailAndPassword(auth, email.trim(), password), 20_000);
+  return toAccount(c.user);
+}
+
+export async function sendReset(email: string): Promise<void> {
+  const { auth, sendPasswordResetEmail } = await firebaseAuth();
+  await withTimeout(sendPasswordResetEmail(auth, email.trim()), 20_000);
+}
+
+export async function signOutNow(): Promise<void> {
+  const { auth, signOut } = await firebaseAuth();
+  await signOut(auth);
+}
+
+export const looksLikeEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+
+/** Firebase 오류를 쉬운 말로 */
+export function authErrorText(e: unknown): string {
+  const c = errCode(e);
+  switch (c) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+    case 'auth/invalid-login-credentials':
+      return '이메일이나 비밀번호가 틀렸어요';
+    case 'auth/email-already-in-use':
+      return '이미 가입된 이메일이에요. 로그인하거나 비밀번호 찾기를 해 보세요';
+    case 'auth/invalid-email':
+    case 'auth/missing-email':
+      return '이메일 모양이 아니에요';
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
+      return `비밀번호가 너무 쉬워요 (${PASSWORD_MIN}자 이상)`;
+    case 'auth/too-many-requests':
+      return '너무 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요';
+    case 'auth/network-request-failed':
+    case 'timeout':
+      return '인터넷 연결을 확인해 주세요';
+    case 'auth/user-disabled':
+      return '사용이 막힌 계정이에요';
+    case 'auth/operation-not-allowed':
+    case 'auth/configuration-not-found':
+    case 'auth/admin-restricted-operation':
+      return '아직 로그인 기능이 켜지지 않았어요 (만든 사람이 설정해야 함)';
+    default:
+      return `문제가 생겼어요${c ? ` (${c})` : ''}. 잠시 뒤에 다시 해 주세요`;
+  }
+}

@@ -23,6 +23,8 @@ export interface GameRecord {
   /** 줄기 종류 A·B·C */
   track: string;
   version: string;
+  /** 올린 사람의 계정 번호 (Firebase가 만든 무작위 값. 이메일이 아님) */
+  uid: string;
 }
 
 export interface QueueItem {
@@ -37,7 +39,7 @@ export const QUEUE_KEY = 'msim.uploadQueue.v1';
 export const MAX_DENIED = 30;
 
 /** 최종 결산 기록 만들기 */
-export function buildRecord(s: GameState, track: string, finalAssets: number): GameRecord {
+export function buildRecord(s: GameState, track: string, finalAssets: number, uid: string): GameRecord {
   const fa = Math.max(0, Math.round(finalAssets));
   return {
     nickname: s.profile.nickname,
@@ -51,6 +53,7 @@ export function buildRecord(s: GameState, track: string, finalAssets: number): G
     seed: s.seed,
     track,
     version: GAME_VERSION,
+    uid,
   };
 }
 

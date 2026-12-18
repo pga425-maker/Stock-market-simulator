@@ -3,7 +3,6 @@
 import { MARGIN } from '../core/config';
 import { onAction, runMonth, toggleGoldenHand } from '../core/awards';
 import { titleDef } from '../core/progress';
-import { saveGame, type KeyValueStorage } from '../core/save';
 import { learnSkill } from '../core/skills';
 import type { GameState } from '../core/state';
 import {
@@ -11,7 +10,9 @@ import {
 } from '../core/trade';
 import { openIpoOffers } from '../core/turn';
 import type { MarketSim } from '../engine/market';
+import type { Account } from '../net/account';
 import { buildRecord, newRecordId } from '../net/record';
+import type { CloudStatus, SaveSync } from '../net/sync';
 import { flushQueue, pendingCount, pendingIds, queueRecord, type FlushResult } from '../net/upload';
 import { listAssets, summary, tabOf, viewNow, type Ctx, type TradeTab } from './data';
 import { money } from './format';
@@ -19,20 +20,29 @@ import { modalHtml } from './modals';
 import { header, tabbar, type Route } from './parts';
 import { mainScreen } from './screens/main';
 import { indexScreen } from './screens/indexes';
-import { profileScreen, rankingScreen, skillsScreen } from './screens/others';
+import { cloudText, profileScreen, rankingScreen, skillsScreen } from './screens/others';
 import { parseQty, parseWon, quickQty, tradeScreen } from './screens/trade';
 import { newUi, type UiState } from './types';
+
+export interface AppHooks {
+  /** 지금 판을 지우고 새 판 만들기 화면으로 */
+  newGame: () => Promise<void>;
+  /** 로그아웃. synced = 계정에 다 올렸음 */
+  logout: (synced: boolean) => Promise<void>;
+}
 
 export class App {
   ui: UiState = newUi();
   private toastTimer = 0;
+  private loggingOut = false;
 
   constructor(
     private root: HTMLElement,
     public sim: MarketSim,
     public s: GameState,
-    private storage: KeyValueStorage | null,
-    private onNewGame: () => void,
+    private sync: SaveSync,
+    private account: Account,
+    private hooks: AppHooks,
   ) {
     root.onclick = (e) => this.onClick(e);
     root.oninput = (e) => this.onInput(e);
@@ -59,7 +69,7 @@ export class App {
     const s = this.s;
     if (s.phase !== 'finished' || s.recordId) return;
     s.recordId = newRecordId(s);
-    const rec = buildRecord(s, this.sim.scenario.track, summary(this.ctx).net);
+    const rec = buildRecord(s, this.sim.scenario.track, summary(this.ctx).net, this.account.uid);
     this.save();
     this.ui.upload = 'sending';
     void queueRecord(s.recordId, rec).then((r) => this.afterFlush(r, true));
@@ -92,7 +102,7 @@ export class App {
       case 'index': body = indexScreen(c); break;
       case 'skills': body = skillsScreen(c); break;
       case 'ranking': body = rankingScreen(); break;
-      case 'profile': body = profileScreen(c); break;
+      case 'profile': body = profileScreen(c, { email: this.account.email, cloud: this.sync.status }); break;
     }
     this.root.innerHTML = `${header(this.s, r)}<main class="page${r === 'main' ? ' has-next' : ''}" id="page">${body}</main>${tabbar(r)}${modalHtml(c, this.ui)}${this.ui.toast ? `<div class="toast" role="status">${this.ui.toast}</div>` : ''}`;
 
@@ -117,12 +127,33 @@ export class App {
   }
 
   save(): void {
-    if (!this.storage) return;
     try {
-      saveGame(this.storage, this.s);
+      if (!this.sync.save(this.s)) this.toast('기기 저장 공간이 꽉 차서 계정에만 저장함');
     } catch {
-      this.toast('저장 공간이 꽉 차서 저장하지 못함');
+      this.toast('저장하지 못함');
     }
+  }
+
+  /** 계정 저장 상태가 바뀌면 프로필 표시를 고치고, 문제가 생기면 한 번 알린다 */
+  onCloudStatus(st: CloudStatus): void {
+    const el = this.root.querySelector('#cloud-status');
+    if (el) el.textContent = cloudText(st);
+    const msg = st === 'offline' ? '인터넷이 끊겨서 기기에만 저장 중. 연결되면 자동으로 올려요'
+      : st === 'denied' ? '계정 저장이 거절됨. 만든 사람에게 알려 주세요' : '';
+    if (msg) {
+      this.toast(msg);
+      this.render();
+    }
+  }
+
+  private async logout(): Promise<void> {
+    if (this.loggingOut) return;
+    this.loggingOut = true;
+    this.toast('계정에 저장 올리는 중');
+    const ok = await this.sync.flush();
+    this.loggingOut = false;
+    if (!ok && !window.confirm('아직 계정에 못 올린 저장이 있어요. 지금 로그아웃하면 이 기기에만 남고, 다음에 이 기기에서 로그인할 때 올라가요. 로그아웃할까요?')) return;
+    await this.hooks.logout(ok);
   }
 
   private closeModal(): void {
@@ -336,7 +367,10 @@ export class App {
         }
         break;
       case 'newgame':
-        this.onNewGame();
+        void this.hooks.newGame();
+        return;
+      case 'logout':
+        void this.logout();
         return;
       default:
         return;
