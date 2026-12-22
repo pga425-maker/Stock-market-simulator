@@ -353,6 +353,7 @@ h1, h2, h3 { margin: 0; }
   .btn-next small { font-size: 14px; }
   .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
   .tabs .pill { flex: 0 0 auto; min-height: 36px; padding: 0 14px; font-size: 13px; }
+  .tabs .chip { flex: 0 0 auto; }
   .tabs .tag-virtual { display: none; }
   .order-card.hide-phone { display: none; }
   .swatches { grid-template-columns: repeat(7, 38px); gap: 8px; }
