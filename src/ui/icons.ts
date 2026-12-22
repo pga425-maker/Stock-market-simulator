@@ -1,20 +1,20 @@
 // 인라인 SVG 선 아이콘 (이모지는 쓰지 않는다)
 
-const svg = (d: string, size = 22) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
+const svg = (d: string, size = 24) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 export const ICONS = {
-  main: svg('<path d="M3 11l9-7 9 7v9H3z"/>'),
-  trade: svg('<path d="M3 20h18M6 16v-5M11 16V6M16 16v-8M21 16v-3"/>'),
-  index: svg('<path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/>'),
-  skills: svg('<path d="M12 21V11M12 11L6 6M12 11l6-5M6 6V3M18 6V3"/>'),
-  ranking: svg('<path d="M4 21V12h5v9M10 21V5h5v16M16 21v-6h5v6"/>'),
-  profile: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'),
-  close: svg('<path d="M6 6l12 12M18 6L6 18"/>', 20),
-  warn: svg('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>', 20),
+  main: svg('<path d="M4 10.5L12 4l8 6.5V20h-5.5v-5h-5v5H4z"/>'),
+  trade: svg('<path d="M4 17l5.5-5.5 3.5 3L20 7M14.5 7H20v5.5"/>'),
+  index: svg('<path d="M4 18a8.5 8.5 0 1 1 16 0M12 15l4-4.5"/>'),
+  skills: svg('<path d="M12 20v-8M12 12L6.5 6.5V4M12 12l5.5-5.5V4"/>'),
+  ranking: svg('<path d="M4 20v-7h5v7M9.5 20V5h5v15M15 20v-5h5v5M3 20h18"/>'),
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  warn: svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', 20),
+  news: svg('<path d="M5 5h11v14H6a1 1 0 0 1-1-1zM16 9h3v8.5a1.5 1.5 0 0 1-3 0M8 9h5M8 12h5M8 15h3"/>'),
+  next: svg('<path d="M9 6l6 6-6 6"/>', 20),
 };
 
-/** 칭호 등급 아이콘 */
-export const DIAMOND = `<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 10-8 10-8-10z" fill="#9CC8FF"/></svg>`;
-export const CROWN = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-2-11-5 5-2-7-2 7-5-5z" fill="#1A1405"/></svg>`;
-export const MYTH_STAR = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z" fill="#E9D8FF"/></svg>`;
+/** 칭호 등급 아이콘 (배지 글자색을 따라감) */
+export const CROWN = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-2-11-5 5-2-7-2 7-5-5z" fill="currentColor"/></svg>`;
+export const MYTH_STAR = `<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z" fill="currentColor"/></svg>`;

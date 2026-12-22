@@ -1,5 +1,7 @@
 # 1단계 작업 지시: 모의주식 게임 본체
 
+> 2026-12-22부터 이 문서의 디자인 부분(`docs/design` 시안)은 무효다. 디자인은 `docs/DESIGN_GUIDE.md`만 따른다.
+
 이 파일을 끝까지 읽고, 맨 아래 "작업 순서"대로 진행해. 디자인은 docs/DESIGN_GUIDE.md와 docs/design 시안을 따른다. 2단계(docs/PROMPT_STEP2.md)는 아직 하지 않는다.
 
 ## 0. 게임 한 줄 설명

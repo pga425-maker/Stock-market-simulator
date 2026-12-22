@@ -1,36 +1,25 @@
-// 여러 화면에서 같이 쓰는 조각: 칭호 배지, 프로필 동그라미, 머리, 탭바
+// 여러 화면에서 같이 쓰는 조각: 칭호 배지, 프로필 동그라미, 종목 동그라미, 머리, 탭바
 
-import { formatYearMonth, LAST_MONTH_INDEX, toYearMonth } from '../core/calendar';
-import { levelName, levelProgress, titleDef, type Tier } from '../core/progress';
+import { LAST_MONTH_INDEX } from '../core/calendar';
+import { levelName, titleDef, type Tier } from '../core/progress';
 import type { GameState } from '../core/state';
 import { esc } from './format';
-import { CROWN, DIAMOND, ICONS, MYTH_STAR } from './icons';
+import { CROWN, ICONS, MYTH_STAR } from './icons';
 
 export type Route = 'main' | 'trade' | 'index' | 'skills' | 'ranking' | 'profile' | 'admin';
 
-export const ROUTES: { id: Exclude<Route, 'admin'>; name: string; short: string }[] = [
-  { id: 'main', name: '메인', short: '메인' },
-  { id: 'trade', name: '투자', short: '투자' },
-  { id: 'index', name: '지수', short: '지수' },
-  { id: 'skills', name: '스킬트리', short: '스킬' },
-  { id: 'ranking', name: '순위표', short: '순위' },
-  { id: 'profile', name: '프로필', short: '프로필' },
+/** 메뉴 5개. 프로필은 오른쪽 위 동그라미로 들어간다 */
+export const ROUTES: { id: 'main' | 'trade' | 'index' | 'skills' | 'ranking'; name: string }[] = [
+  { id: 'main', name: '홈' },
+  { id: 'trade', name: '투자' },
+  { id: 'index', name: '지수' },
+  { id: 'skills', name: '스킬' },
+  { id: 'ranking', name: '순위' },
 ];
 
 export function tierBadge(name: string, tier: Tier): string {
-  const n = esc(name);
-  switch (tier) {
-    case 'common':
-      return `<span class="b1">${n}</span>`;
-    case 'rare':
-      return `<span class="b2">${DIAMOND}${n}</span>`;
-    case 'hero':
-      return `<span class="b3">${n}</span>`;
-    case 'legend':
-      return `<span class="b4 gold">${CROWN}${n}</span>`;
-    case 'myth':
-      return `<span class="b5 holo-ring"><span>${MYTH_STAR}<span class="holo-text">${n}</span></span></span>`;
-  }
+  const icon = tier === 'legend' ? CROWN : tier === 'myth' ? MYTH_STAR : '';
+  return `<span class="badge-t t-${tier}">${icon}${esc(name)}</span>`;
 }
 
 export function titleBadge(id: string | null): string {
@@ -45,45 +34,49 @@ export function textOn(hex: string): string {
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
   const b = n & 255;
-  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1A1405' : '#FFFFFF';
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#16191F' : '#FFFFFF';
 }
 
 export function avatar(color: string, nickname: string, size: number): string {
   const ch = [...nickname][0] ?? '?';
-  return `<div class="avatar" style="width:${size}px;height:${size}px;background:${esc(color)};color:${textOn(color)};font-size:${Math.round(size * 0.45)}px" aria-hidden="true">${esc(ch)}</div>`;
+  return `<span class="avatar" style="width:${size}px;height:${size}px;background:${esc(color)};color:${textOn(color)};font-size:${Math.max(13, Math.round(size * 0.42))}px" aria-hidden="true">${esc(ch)}</span>`;
 }
 
-/** 머리에 보이는 달 (끝난 판은 마지막 달) */
+/** 종목 동그라미 색: 흰 글자가 잘 보이는 진한 색만 (대비 4.5 이상) */
+export const DOT_COLORS = ['#33449B', '#3D7A1E', '#A85A0A', '#7A3DB8', '#0E6B6E', '#A8325A', '#4A5568', '#8A6100', '#B03A2E', '#1F6FA8'];
+
+/** 종목 id로 늘 같은 색을 고른다 */
+export function dotColor(id: string): string {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return DOT_COLORS[h % DOT_COLORS.length]!;
+}
+
+export function stockDot(id: string, name: string): string {
+  return `<span class="dot" style="background:${dotColor(id)}" aria-hidden="true">${esc([...name][0] ?? '?')}</span>`;
+}
+
+/** 화면에 보이는 달 (끝난 판은 마지막 달) */
 export function shownMonth(s: GameState): number {
   return s.phase === 'finished' ? LAST_MONTH_INDEX : s.monthIndex;
 }
 
-function dateStamp(s: GameState): string {
-  const { year, month } = toYearMonth(shownMonth(s));
-  return `<div class="stamp-date" role="img" aria-label="${formatYearMonth(shownMonth(s))}"><span class="y num">${year}</span><span class="m disp">${month}월</span></div>`;
-}
+const navName = (r: (typeof ROUTES)[number], s: GameState) => (r.id === 'skills' && s.skillPoints > 0 ? `스킬 ${s.skillPoints}` : r.name);
 
-function lvBox(s: GameState): string {
-  const p = levelProgress(s.xp, s.level);
-  return `<div class="lvbox"><div class="lvrow"><span class="lvname">Lv.${s.level} ${esc(levelName(s.level))}</span><span class="muted num">${Math.round(p * 100)}%</span></div>
-<div class="bar" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p * 100)}"><div style="width:${(p * 100).toFixed(1)}%"></div></div></div>`;
-}
-
+/** PC 위쪽 메뉴 (폰에서는 숨김) */
 export function header(s: GameState, route: Route): string {
   const nav = ROUTES.map(
-    (r) => `<button type="button" data-action="go" data-arg="${r.id}"${r.id === route ? ' aria-current="page"' : ''}>${r.name}</button>`,
+    (r) => `<button type="button" data-action="go" data-arg="${r.id}"${r.id === route ? ' aria-current="page"' : ''}>${navName(r, s)}</button>`,
   ).join('');
-  const sp = `<button type="button" class="sp-pill" data-action="go" data-arg="skills">스킬 포인트 <span class="num">${s.skillPoints}</span></button>`;
   return `<header class="top"><div class="top-in">
-<div class="logo disp goldtext">모의주식</div>
+<div class="logo">모의주식</div>
 <nav class="pcnav" aria-label="메뉴">${nav}</nav>
-<div class="status">${lvBox(s)}${sp}${dateStamp(s)}</div>
-</div></header>
-<header class="phonehead">${dateStamp(s)}${lvBox(s)}${sp}</header>`;
+<button type="button" class="me-btn" data-action="go" data-arg="profile" aria-label="프로필"${route === 'profile' ? ' aria-current="page"' : ''}><span>Lv.${s.level} ${esc(levelName(s.level))}</span>${avatar(s.profile.color, s.profile.nickname, 40)}</button>
+</div></header>`;
 }
 
-export function tabbar(route: Route): string {
+export function tabbar(s: GameState, route: Route): string {
   return `<nav class="tabbar" aria-label="메뉴">${ROUTES.map(
-    (r) => `<button type="button" data-action="go" data-arg="${r.id}"${r.id === route ? ' aria-current="page"' : ''}>${ICONS[r.id]}<span>${r.short}</span></button>`,
+    (r) => `<button type="button" data-action="go" data-arg="${r.id}"${r.id === route ? ' aria-current="page"' : ''}>${ICONS[r.id]}<span>${navName(r, s)}</span></button>`,
   ).join('')}</nav>`;
 }

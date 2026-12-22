@@ -7,6 +7,7 @@ import type { Route } from './parts';
 
 export type Modal =
   | { kind: 'month'; log: MonthLog; newTitles: string[]; levelUp: number }
+  | { kind: 'news' }
   | { kind: 'year'; report: YearReport; points: number; newTitles: string[] }
   | { kind: 'final' }
   | { kind: 'donate' }
@@ -24,6 +25,8 @@ export interface UiState {
   sel: string | null;
   /** 폰에서 종목 상세를 보는 중 */
   phoneDetail: boolean;
+  /** 폰 홈에서 총자산 그래프를 펼쳤는지 */
+  assetOpen: boolean;
   side: 'buy' | 'sell';
   mode: 'now' | 'reserve';
   qty: string;
@@ -40,7 +43,7 @@ export interface UiState {
 
 export function newUi(): UiState {
   return {
-    route: 'main', tab: 'kr', sector: '전체', search: '', sel: null, phoneDetail: false,
+    route: 'main', tab: 'kr', sector: '전체', search: '', sel: null, phoneDetail: false, assetOpen: false,
     side: 'buy', mode: 'now', qty: '', limit: '', lev: 1, amount: '', msg: null, modals: [], toast: null, upload: null,
   };
 }

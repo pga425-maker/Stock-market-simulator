@@ -82,7 +82,7 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
       if (a) {
         s.ipo = s.ipo.filter((x) => x !== a);
         s.holdings[id] = { qty: a.qty, costBasis: a.paid, firstBoughtMonth: m };
-        notices.push({ kind: 'ipo', text: `${a.name} 상장, 공모주 ${a.qty}주가 계좌에 들어옴`, assetId: id });
+        notices.push({ kind: 'ipo', text: `${a.name} 공모주 ${a.qty}주가 상장해서 계좌에 들어왔어요`, assetId: id });
       }
     }
 
@@ -95,7 +95,7 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
       }
       const sold = forceSell(s, { ...view, priceKRW: { ...view.priceKRW, ...openPrice } });
       forcedSale = true;
-      notices.push({ kind: 'forced_sale', text: `담보가 모자라 반대매매로 ${sold.join(', ')}이(가) 강제로 팔림` });
+      notices.push({ kind: 'forced_sale', text: `담보가 모자라서 강제로 팔렸어요 (반대매매): ${sold.join(', ')}` });
       s.marginShort = null;
     }
 
@@ -113,8 +113,8 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
       const name = d.name;
       const q = displayQty(d, o.qty);
       const res = o.side === 'buy' ? buy(s, view, o.assetId, o.qty, o.leverage, fillAt) : sell(s, view, o.assetId, Math.min(o.qty, s.holdings[o.assetId]?.qty ?? 0), fillAt);
-      if (res.ok) notices.push({ kind: 'fill', text: `예약 ${o.side === 'buy' ? '매수' : '매도'} 체결: ${name} ${q} @ ${won(fillAt)}`, assetId: o.assetId });
-      else notices.push({ kind: 'cancel', text: `예약 ${o.side === 'buy' ? '매수' : '매도'} 취소: ${name} (${res.reason})`, assetId: o.assetId });
+      if (res.ok) notices.push({ kind: 'fill', text: `예약한 가격에 ${o.side === 'buy' ? '샀어요' : '팔았어요'}: ${name}, 수량 ${q}, 가격 ${won(fillAt)}`, assetId: o.assetId });
+      else notices.push({ kind: 'cancel', text: `예약 ${o.side === 'buy' ? '구매' : '판매'}를 못 해서 취소됐어요: ${name} (${res.reason})`, assetId: o.assetId });
     }
 
     // 4) 종가로 가격 갱신
@@ -129,7 +129,7 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
         if (!s.marginShort) {
           s.marginShort = { since: day, days: 0 };
           const pct = Math.floor(collateralRatio(s, view) * 100);
-          notices.push({ kind: 'margin_call', text: `담보 비율 ${pct}%: 140% 아래로 떨어짐. 이틀 안에 빚을 갚거나 담보가 오르지 않으면 반대매매` });
+          notices.push({ kind: 'margin_call', text: `담보 비율이 ${pct}%라서 140% 아래예요. 이틀 안에 빚을 갚지 않거나 가격이 오르지 않으면 강제로 팔려요 (반대매매)` });
         } else s.marginShort.days += 1;
       } else s.marginShort = null;
     }
@@ -148,7 +148,7 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
     if (e.kind === 'split' && e.ratio) {
       if (e.ratio >= 1) {
         h.qty = Math.round(h.qty * e.ratio);
-        notices.push({ kind: 'split', text: `${d.name} 액면분할: 1주가 ${e.ratio}주로`, assetId: id });
+        notices.push({ kind: 'split', text: `${d.name} 액면분할: 1주가 ${e.ratio}주가 됐어요`, assetId: id });
       } else {
         // 병합 (10주 → 1주). 남는 주식은 병합 전 가격으로 현금 정산
         const per = Math.round(1 / e.ratio);
@@ -161,7 +161,7 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
         h.costBasis -= restCost;
         h.qty = keep;
         if (keep === 0) delete s.holdings[id];
-        notices.push({ kind: 'split', text: `${d.name} 주식 병합: ${per}주가 1주로`, assetId: id });
+        notices.push({ kind: 'split', text: `${d.name} 주식 병합: ${per}주가 1주가 됐어요`, assetId: id });
       }
     } else if (e.kind === 'delist' || e.kind === 'default') {
       const per = e.recovery ?? 0;
@@ -171,14 +171,14 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
       delete s.holdings[id];
       notices.push({
         kind: e.kind,
-        text: e.kind === 'delist' ? `${d.name} 상장폐지: ${won(cash)}만 돌려받음` : `${d.name} 부도: 원금 일부 ${won(cash)}만 돌려받음`,
+        text: e.kind === 'delist' ? `${d.name} 상장폐지(거래가 끝남): ${won(cash)}만 돌려받았어요` : `${d.name} 부도(빚을 못 갚음): 원금 중 ${won(cash)}만 돌려받았어요`,
         assetId: id,
       });
     }
   }
 
   // 못 닿은 예약 주문은 취소
-  for (const o of s.orders) notices.push({ kind: 'cancel', text: `예약 주문 기간 끝: ${src.def(o.assetId)?.name ?? o.assetId} (체결 안 됨)`, assetId: o.assetId });
+  for (const o of s.orders) notices.push({ kind: 'cancel', text: `예약한 가격에 닿지 않아서 취소됐어요: ${src.def(o.assetId)?.name ?? o.assetId}`, assetId: o.assetId });
   s.orders = [];
 
   // 예금 이자 (세금 15.4% 떼고 예금에 더함)
@@ -191,7 +191,7 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
     s.ledger.withheld += tax;
     s.turnCosts.taxes += tax;
     interest = gross;
-    if (gross > 0) notices.push({ kind: 'interest', text: `예금 이자 ${won(gross - tax)} (세금 ${won(tax)} 뗌)` });
+    if (gross > 0) notices.push({ kind: 'interest', text: `예금 이자 ${won(gross - tax)}을 받았어요 (세금 ${won(tax)}은 뗐어요)` });
   }
 
   // 배당 (세금 15.4% 떼고 현금으로)
@@ -208,7 +208,7 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
     s.ledger.withheld += tax;
     s.turnCosts.taxes += tax;
     dividends += gross;
-    notices.push({ kind: 'dividend', text: `${d.name} 배당 ${won(gross - tax)} (세금 ${won(tax)} 뗌)`, assetId: id });
+    notices.push({ kind: 'dividend', text: `${d.name} 배당 ${won(gross - tax)}을 받았어요 (세금 ${won(tax)}은 뗐어요)`, assetId: id });
   }
 
   // 대출 이자 (현금으로 내고, 모자라면 빚에 더함)
@@ -219,7 +219,7 @@ export function advanceMonth(s: GameState, src: MarketSource): AdvanceResult {
     s.cash -= fromCash;
     s.loan += loanInterest - fromCash;
     s.ledger.loanInterest += loanInterest;
-    notices.push({ kind: 'loan', text: `대출 이자 ${won(loanInterest)}` });
+    notices.push({ kind: 'loan', text: `빌린 돈 이자 ${won(loanInterest)}이 나갔어요` });
   }
   // 남는 현금으로 빚부터 갚는다
   const repay = Math.min(s.loan, s.cash);
@@ -274,8 +274,8 @@ function closeYear(s: GameState, view: MarketView, policy: TaxPolicy, notices: M
   s.loan += t.pay - fromCash;
   s.cash += t.refund;
   s.turnCosts.taxes += t.pay;
-  if (t.pay > 0) notices.push({ kind: 'tax', text: `${l.year}년 양도세 ${won(t.pay)} 냄` });
-  if (t.donationCredit > 0) notices.push({ kind: 'tax', text: `기부 세액공제 ${won(t.donationCredit)}` });
+  if (t.pay > 0) notices.push({ kind: 'tax', text: `${l.year}년 양도세(팔아서 남긴 돈에 붙는 세금) ${won(t.pay)}을 냈어요` });
+  if (t.donationCredit > 0) notices.push({ kind: 'tax', text: `기부 세액공제로 ${won(t.donationCredit)}을 덜 냈어요` });
   const endAssets = Math.max(0, netAssets(s, view));
   const report: YearReport = {
     year: l.year,

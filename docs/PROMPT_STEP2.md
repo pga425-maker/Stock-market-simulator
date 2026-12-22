@@ -1,5 +1,7 @@
 # 2단계 작업 지시: 순위표, 친구 프로필, 관리자 모드, 보안
 
+> 2026-12-22부터 이 문서의 디자인 부분(`docs/design` 시안)은 무효다. 디자인은 `docs/DESIGN_GUIDE.md`만 따른다.
+
 1단계 게임이 배포되어 잘 돌아가고, 기록이 Firestore에 자동으로 올라가는 것을 확인한 뒤에 시작한다. 디자인은 docs/design/Ranking.dc.html, RankingPhone.dc.html, FriendPhone.dc.html을 따른다.
 
 ## 1. 순위표

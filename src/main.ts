@@ -1,3 +1,4 @@
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './style.css';
 import { formatYearMonth } from './core/calendar';
 import { loadGame, browserStorage, deleteSave } from './core/save';

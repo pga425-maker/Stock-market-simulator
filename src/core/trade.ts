@@ -103,29 +103,29 @@ export interface BuyQuote {
  */
 export function quoteBuy(s: GameState, view: MarketView, id: string, qty: number, leverage: Leverage = 1, price?: number): BuyQuote | Fail {
   const d = view.def(id);
-  if (!d) return { ok: false, reason: '없는 종목' };
-  if (d.kind === 'deposit') return { ok: false, reason: '예금은 예금 넣기로' };
-  if (view.status[id] !== 'active') return { ok: false, reason: '지금은 살 수 없는 종목' };
-  if (!Number.isSafeInteger(qty) || qty <= 0) return { ok: false, reason: '수량이 잘못됨' };
-  if (!MARGIN.leverages.includes(leverage)) return { ok: false, reason: '빚투 배수가 잘못됨' };
-  if (leverage > 1 && !marginEligible(d)) return { ok: false, reason: '이 종목은 빚투로 살 수 없음' };
+  if (!d) return { ok: false, reason: '없는 종목이에요' };
+  if (d.kind === 'deposit') return { ok: false, reason: '예금은 예금 넣기로 해 주세요' };
+  if (view.status[id] !== 'active') return { ok: false, reason: '지금은 살 수 없는 종목이에요' };
+  if (!Number.isSafeInteger(qty) || qty <= 0) return { ok: false, reason: '수량을 다시 확인해 주세요' };
+  if (!MARGIN.leverages.includes(leverage)) return { ok: false, reason: '빚투 배수를 다시 골라 주세요' };
+  if (leverage > 1 && !marginEligible(d)) return { ok: false, reason: '이 종목은 빚투(돈 빌려서 사기)로 살 수 없어요' };
   const p = price ?? view.priceKRW[id] ?? 0;
-  if (!(p > 0)) return { ok: false, reason: '가격이 없음' };
+  if (!(p > 0)) return { ok: false, reason: '가격이 없어요' };
   const mods = getMods(s);
   const base = (qty * p) / unitsOf(d);
   const impact = impactOf(d, base);
   const gross = round(base * (1 + impact));
-  if (gross <= 0) return { ok: false, reason: '금액이 너무 작음' };
+  if (gross <= 0) return { ok: false, reason: '금액이 너무 작아요' };
   const fee = round(gross * feeRate(d) * (1 - mods.feeDiscount));
   const fxFee = d.kind === 'us_stock' ? round(gross * FEES.fxSpread * (1 - mods.fxDiscount)) : 0;
   const total = gross + fee + fxFee;
   const cash = leverage === 1 ? total : Math.ceil(total / leverage);
   const loan = total - cash;
-  if (cash > s.cash) return { ok: false, reason: '현금이 모자람' };
+  if (cash > s.cash) return { ok: false, reason: '현금이 모자라요' };
   if (loan > 0) {
     // 사고 난 뒤 담보 비율이 기준 아래면 안 됨
     const after = grossAssets(s, view) - cash + gross; // 현금 cash 나가고 종목 gross 들어옴 (수수료는 사라짐)
-    if (after / (s.loan + loan) < MARGIN.maintenance) return { ok: false, reason: '담보가 모자라 더 빌릴 수 없음' };
+    if (after / (s.loan + loan) < MARGIN.maintenance) return { ok: false, reason: '담보가 모자라서 더 빌릴 수 없어요' };
   }
   return { ok: true, gross, fee, fxFee, total, cash, loan, impact, unitPrice: p };
 }
@@ -209,11 +209,11 @@ export interface SellQuote {
 export function quoteSell(s: GameState, view: MarketView, id: string, qty: number, price?: number): SellQuote | Fail {
   const d = view.def(id);
   const h = s.holdings[id];
-  if (!d || !h) return { ok: false, reason: '갖고 있지 않은 종목' };
-  if (view.status[id] !== 'active') return { ok: false, reason: '지금은 팔 수 없는 종목' };
-  if (!Number.isSafeInteger(qty) || qty <= 0 || qty > h.qty) return { ok: false, reason: '수량이 잘못됨' };
+  if (!d || !h) return { ok: false, reason: '갖고 있지 않은 종목이에요' };
+  if (view.status[id] !== 'active') return { ok: false, reason: '지금은 팔 수 없는 종목이에요' };
+  if (!Number.isSafeInteger(qty) || qty <= 0 || qty > h.qty) return { ok: false, reason: '수량을 다시 확인해 주세요' };
   const p = price ?? view.priceKRW[id] ?? 0;
-  if (!(p > 0)) return { ok: false, reason: '가격이 없음' };
+  if (!(p > 0)) return { ok: false, reason: '가격이 없어요' };
   const mods = getMods(s);
   const base = (qty * p) / unitsOf(d);
   const impact = impactOf(d, base);
@@ -274,14 +274,14 @@ export function recordGain(s: GameState, d: AssetDef, id: string, gain: number) 
 const okAmount = (x: number) => Number.isSafeInteger(x) && x > 0;
 
 export function depositIn(s: GameState, amount: number): { ok: true } | Fail {
-  if (!okAmount(amount) || amount > s.cash) return { ok: false, reason: '금액이 잘못됨' };
+  if (!okAmount(amount) || amount > s.cash) return { ok: false, reason: '금액을 다시 확인해 주세요' };
   s.cash -= amount;
   s.deposit += amount;
   return { ok: true };
 }
 
 export function depositOut(s: GameState, amount: number): { ok: true } | Fail {
-  if (!okAmount(amount) || amount > s.deposit) return { ok: false, reason: '금액이 잘못됨' };
+  if (!okAmount(amount) || amount > s.deposit) return { ok: false, reason: '금액을 다시 확인해 주세요' };
   s.deposit -= amount;
   s.cash += amount;
   repayFromCash(s);
@@ -289,7 +289,7 @@ export function depositOut(s: GameState, amount: number): { ok: true } | Fail {
 }
 
 export function repayLoan(s: GameState, amount: number): { ok: true } | Fail {
-  if (!okAmount(amount) || amount > s.cash || amount > s.loan) return { ok: false, reason: '금액이 잘못됨' };
+  if (!okAmount(amount) || amount > s.cash || amount > s.loan) return { ok: false, reason: '금액을 다시 확인해 주세요' };
   s.cash -= amount;
   s.loan -= amount;
   if (s.loan === 0) s.marginShort = null;
@@ -297,7 +297,7 @@ export function repayLoan(s: GameState, amount: number): { ok: true } | Fail {
 }
 
 export function donate(s: GameState, amount: number): { ok: true } | Fail {
-  if (!okAmount(amount) || amount > s.cash) return { ok: false, reason: '금액이 잘못됨' };
+  if (!okAmount(amount) || amount > s.cash) return { ok: false, reason: '금액을 다시 확인해 주세요' };
   s.cash -= amount;
   s.donatedTotal += amount;
   s.ledger.donated += amount;
@@ -323,15 +323,15 @@ export interface IpoOffer {
 
 /** 청약 신청: 증거금 확인 → 배정 → 배정분 값만 내고 나머지는 돌려받음 (게임에서는 바로 처리) */
 export function subscribeIpo(s: GameState, offer: IpoOffer, requestQty: number): { ok: true; allocated: number; paid: number } | Fail {
-  if (!Number.isSafeInteger(requestQty) || requestQty <= 0) return { ok: false, reason: '수량이 잘못됨' };
-  if (s.ipo.some((a) => a.assetId === offer.assetId)) return { ok: false, reason: '이미 청약함' };
+  if (!Number.isSafeInteger(requestQty) || requestQty <= 0) return { ok: false, reason: '수량을 다시 확인해 주세요' };
+  if (s.ipo.some((a) => a.assetId === offer.assetId)) return { ok: false, reason: '이미 청약했어요' };
   const need = Math.ceil(requestQty * offer.offerPrice * IPO_DEPOSIT_RATE);
-  if (need > s.cash) return { ok: false, reason: '증거금이 모자람' };
+  if (need > s.cash) return { ok: false, reason: '증거금(신청할 때 먼저 내는 돈)이 모자라요' };
   const rate = ipoAllocRate(s.seed, offer.assetId, getMods(s).ipoBonus);
   const allocated = Math.floor(requestQty * rate);
   if (allocated === 0) return { ok: true, allocated: 0, paid: 0 };
   const paid = allocated * offer.offerPrice;
-  if (paid > s.cash) return { ok: false, reason: '현금이 모자람' };
+  if (paid > s.cash) return { ok: false, reason: '현금이 모자라요' };
   s.cash -= paid;
   s.ipo.push({ assetId: offer.assetId, name: offer.name, qty: allocated, paid, offerPrice: offer.offerPrice });
   return { ok: true, allocated, paid };
@@ -343,17 +343,17 @@ export function placeOrder(
   s: GameState, view: MarketView, o: { assetId: string; side: 'buy' | 'sell'; qty: number; limit: number; leverage?: Leverage },
 ): { ok: true; id: number } | Fail {
   const d = view.def(o.assetId);
-  if (!d || d.kind === 'deposit') return { ok: false, reason: '없는 종목' };
-  if (view.status[o.assetId] !== 'active') return { ok: false, reason: '지금은 주문할 수 없는 종목' };
-  if (!Number.isSafeInteger(o.qty) || o.qty <= 0) return { ok: false, reason: '수량이 잘못됨' };
-  if (!Number.isSafeInteger(o.limit) || o.limit <= 0) return { ok: false, reason: '가격이 잘못됨' };
+  if (!d || d.kind === 'deposit') return { ok: false, reason: '없는 종목이에요' };
+  if (view.status[o.assetId] !== 'active') return { ok: false, reason: '지금은 주문할 수 없는 종목이에요' };
+  if (!Number.isSafeInteger(o.qty) || o.qty <= 0) return { ok: false, reason: '수량을 다시 확인해 주세요' };
+  if (!Number.isSafeInteger(o.limit) || o.limit <= 0) return { ok: false, reason: '가격을 다시 확인해 주세요' };
   const lev = o.leverage ?? 1;
-  if (o.side === 'buy' && lev > 1 && !marginEligible(d)) return { ok: false, reason: '이 종목은 빚투로 살 수 없음' };
+  if (o.side === 'buy' && lev > 1 && !marginEligible(d)) return { ok: false, reason: '이 종목은 빚투(돈 빌려서 사기)로 살 수 없어요' };
   if (o.side === 'sell') {
     const already = s.orders.filter((x) => x.assetId === o.assetId && x.side === 'sell').reduce((a, x) => a + x.qty, 0);
-    if ((s.holdings[o.assetId]?.qty ?? 0) < already + o.qty) return { ok: false, reason: '팔 수량이 모자람' };
+    if ((s.holdings[o.assetId]?.qty ?? 0) < already + o.qty) return { ok: false, reason: '팔 수량이 모자라요' };
   }
-  if (s.orders.length >= 30) return { ok: false, reason: '예약 주문은 30개까지' };
+  if (s.orders.length >= 30) return { ok: false, reason: '예약 주문은 30개까지예요' };
   const id = s.nextOrderId++;
   s.orders.push({ id, assetId: o.assetId, side: o.side, qty: o.qty, limit: o.limit, leverage: o.side === 'buy' ? lev : 1 });
   return { ok: true, id };

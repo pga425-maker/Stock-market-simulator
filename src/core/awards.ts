@@ -76,7 +76,7 @@ export function goldenHandLeft(s: GameState): number {
 
 /** 황금손 켜기/끄기 (이번 달에만). 끄면 횟수를 돌려받는다 */
 export function toggleGoldenHand(s: GameState): { ok: true; active: boolean } | { ok: false; reason: string } {
-  if (s.phase === 'finished') return { ok: false, reason: '끝난 판' };
+  if (s.phase === 'finished') return { ok: false, reason: '끝난 판이에요' };
   const year = toYearMonth(s.monthIndex).year;
   if (s.goldenHand.year !== year) s.goldenHand = { year, used: 0, active: false };
   if (s.goldenHand.active) {
@@ -84,7 +84,7 @@ export function toggleGoldenHand(s: GameState): { ok: true; active: boolean } | 
     s.goldenHand.used = Math.max(0, s.goldenHand.used - 1);
     return { ok: true, active: false };
   }
-  if (goldenHandLeft(s) <= 0) return { ok: false, reason: '올해는 다 썼음' };
+  if (goldenHandLeft(s) <= 0) return { ok: false, reason: '올해는 다 썼어요' };
   s.goldenHand.used += 1;
   s.goldenHand.active = true;
   return { ok: true, active: true };
@@ -131,7 +131,7 @@ export function runMonth(s: GameState, src: MarketSource, crashSpans: { start: n
     if (b > 0) {
       s.cash += b;
       bonusTotal += b;
-      extra.push({ kind: 'bonus', text: gain > 0 ? `황금손! 이번 달 수익의 절반 ${b.toLocaleString('ko-KR')}원을 더 받음` : `황금손 덕분에 손실의 20% ${b.toLocaleString('ko-KR')}원을 돌려받음` });
+      extra.push({ kind: 'bonus', text: gain > 0 ? `황금손! 이번 달 수익의 절반 ${b.toLocaleString('ko-KR')}원을 더 받았어요` : `황금손 덕분에 손실의 20%인 ${b.toLocaleString('ko-KR')}원을 돌려받았어요` });
     }
     s.goldenHand.active = false;
   }
@@ -159,7 +159,7 @@ export function runMonth(s: GameState, src: MarketSource, crashSpans: { start: n
       if (refund > 0) {
         s.cash += refund;
         bonusTotal += refund;
-        extra.push({ kind: 'bonus', text: `급락 방패로 ${refund.toLocaleString('ko-KR')}원을 돌려받음` });
+        extra.push({ kind: 'bonus', text: `급락 방패로 ${refund.toLocaleString('ko-KR')}원을 돌려받았어요` });
       }
     }
   }

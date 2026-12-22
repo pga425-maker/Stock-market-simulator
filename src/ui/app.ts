@@ -20,7 +20,7 @@ import { buildRecord, newRecordId } from '../net/record';
 import type { CloudStatus, SaveSync } from '../net/sync';
 import { flushQueue, pendingCount, pendingIds, queueRecord, type FlushResult } from '../net/upload';
 import { listAssets, summary, tabOf, viewNow, type Ctx, type TradeTab } from './data';
-import { money } from './format';
+import { esc, money } from './format';
 import { modalHtml } from './modals';
 import { header, tabbar, type Route } from './parts';
 import { mainScreen } from './screens/main';
@@ -29,7 +29,7 @@ import { adminEntry, adminScreen, type AdminView } from './screens/admin';
 import { cloudText, profileScreen, skillsScreen } from './screens/others';
 import { rankingScreen, type RankView } from './screens/ranking';
 import { parseQty, parseWon, quickQty, tradeScreen } from './screens/trade';
-import { newUi, type UiState } from './types';
+import { newUi, type Modal, type UiState } from './types';
 
 export interface AppHooks {
   /** 지금 판을 지우고 새 판 만들기 화면으로 */
@@ -48,6 +48,10 @@ export class App {
   private admin = false;
   private adm: AdminView = { data: null, loading: false, error: '', inputs: {} };
   private rank: RankView = { by: 'assets', list: null, error: false };
+  /** 767px 이하면 폰 배치 */
+  private media = window.matchMedia('(max-width: 767px)');
+  /** 마지막으로 그린 창 (새로 열린 창만 올라오는 움직임을 준다) */
+  private shownModal: Modal | null = null;
 
   constructor(
     private root: HTMLElement,
@@ -75,6 +79,10 @@ export class App {
     window.addEventListener('online', () => {
       if (pendingCount() > 0) void flushQueue().then((r) => this.afterFlush(r, false));
     });
+    // 폰 폭과 PC 폭을 넘나들면 다시 그린다 (게임 화면이 떠 있을 때만)
+    this.media.onchange = () => {
+      if (document.getElementById('page')) this.render();
+    };
     void this.pullCommands();
     void checkAdmin(account.uid).then((a) => {
       this.admin = a;
@@ -133,7 +141,7 @@ export class App {
       clearRankingCache();
       this.toast('결산 기록을 올렸어요');
     }
-    else if (mine && r.left > 0) this.toast('지금은 기록을 못 올려서 기기에 보관함. 다음에 자동으로 다시 올림');
+    else if (mine && r.left > 0) this.toast('지금은 기록을 못 올려서 기기에 보관했어요. 다음에 자동으로 다시 올려요');
     this.render();
   }
 
@@ -151,7 +159,7 @@ export class App {
     const r = this.ui.route;
     let body: string;
     switch (r) {
-      case 'main': body = mainScreen(c); break;
+      case 'main': body = mainScreen(c, this.ui, this.media.matches); break;
       case 'trade': body = tradeScreen(c, this.ui); break;
       case 'index': body = indexScreen(c); break;
       case 'skills': body = skillsScreen(c); break;
@@ -159,7 +167,11 @@ export class App {
       case 'profile': body = profileScreen(c, { email: this.account.email, cloud: this.sync.status }) + adminEntry(this.admin, this.adm.inputs['adm-code'] ?? ''); break;
       case 'admin': body = this.admin ? adminScreen(this.adm) : adminEntry(false, ''); break;
     }
-    this.root.innerHTML = `${header(this.s, r)}<main class="page${r === 'main' ? ' has-next' : ''}" id="page">${body}</main>${tabbar(r)}${modalHtml(c, this.ui)}${this.ui.toast ? `<div class="toast" role="status">${this.ui.toast}</div>` : ''}`;
+    const modal = this.ui.modals[0] ?? null;
+    const opened = modal !== null && modal !== this.shownModal;
+    this.shownModal = modal;
+    this.root.innerHTML = `${header(this.s, r)}<main class="page page-${r}" id="page">${body}</main>${tabbar(this.s, r)}${modalHtml(c, this.ui, opened)}${this.ui.toast ? `<div class="toast" role="status">${esc(this.ui.toast)}</div>` : ''}`;
+    if (opened) this.countUp();
 
     if (focusId) {
       const el = document.getElementById(focusId) as HTMLInputElement | null;
@@ -168,8 +180,24 @@ export class App {
         if (sel && sel[0] != null) try { el.setSelectionRange(sel[0], sel[1] ?? sel[0]); } catch { /* 지원 안 하는 입력칸 */ }
       }
     } else if (this.ui.modals.length) {
-      this.root.querySelector<HTMLElement>('.modal input, .modal button')?.focus();
+      this.root.querySelector<HTMLElement>('.modal input, .modal button')?.focus({ preventScroll: true });
     }
+  }
+
+  /** 결과 화면의 금액을 0부터 0.6초 동안 올린다 */
+  private countUp(): void {
+    const el = this.root.querySelector<HTMLElement>('.modal [data-count]');
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = Number(el.dataset.count);
+    const final = el.textContent;
+    const start = performance.now();
+    el.textContent = money(0);
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 600);
+      el.textContent = t < 1 ? money(Math.round(to * (1 - (1 - t) ** 3))) : final;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   /** 순위표 읽기. 탭을 바꾸거나 다시 열 때마다 부르고, 잠깐은 캐시가 대신한다 */
@@ -199,9 +227,9 @@ export class App {
 
   save(): void {
     try {
-      if (!this.sync.save(this.s)) this.toast('기기 저장 공간이 꽉 차서 계정에만 저장함');
+      if (!this.sync.save(this.s)) this.toast('기기 저장 공간이 꽉 차서 계정에만 저장했어요');
     } catch {
-      this.toast('저장하지 못함');
+      this.toast('저장하지 못했어요');
     }
   }
 
@@ -209,8 +237,8 @@ export class App {
   onCloudStatus(st: CloudStatus): void {
     const el = this.root.querySelector('#cloud-status');
     if (el) el.textContent = cloudText(st);
-    const msg = st === 'offline' ? '인터넷이 끊겨서 기기에만 저장 중. 연결되면 자동으로 올려요'
-      : st === 'denied' ? '계정 저장이 거절됨. 만든 사람에게 알려 주세요' : '';
+    const msg = st === 'offline' ? '인터넷이 끊겨서 기기에만 저장하고 있어요. 연결되면 자동으로 올려요'
+      : st === 'denied' ? '계정 저장이 거절됐어요. 만든 사람에게 알려 주세요' : '';
     if (msg) {
       this.toast(msg);
       this.render();
@@ -220,7 +248,7 @@ export class App {
   private async logout(): Promise<void> {
     if (this.loggingOut) return;
     this.loggingOut = true;
-    this.toast('계정에 저장 올리는 중');
+    this.toast('계정에 저장을 올리고 있어요');
     const ok = await this.sync.flush();
     this.loggingOut = false;
     if (!ok && !window.confirm('아직 계정에 못 올린 저장이 있어요. 지금 로그아웃하면 이 기기에만 남고, 다음에 이 기기에서 로그인할 때 올라가요. 로그아웃할까요?')) return;
@@ -313,6 +341,12 @@ export class App {
         if (window.matchMedia('(max-width: 767px)').matches) window.scrollTo(0, 0);
         break;
       }
+      case 'asset-chart':
+        ui.assetOpen = !ui.assetOpen;
+        break;
+      case 'news-open':
+        ui.modals.unshift({ kind: 'news' });
+        break;
       case 'back-list':
         ui.phoneDetail = false;
         break;
@@ -339,7 +373,7 @@ export class App {
       case 'cancel-order':
         cancelOrder(s, Number(arg));
         this.save();
-        this.toast('예약 주문을 취소함');
+        this.toast('예약을 취소했어요');
         break;
       case 'next':
         this.next();
@@ -351,7 +385,7 @@ export class App {
         s.phase = 'infinite';
         ui.modals = [];
         this.save();
-        this.toast('무한 모드 시작. 이 기록은 순위표에 올라가지 않음');
+        this.toast('무한 모드를 시작했어요. 이 기록은 순위표에 안 올라가요');
         break;
       case 'close':
         this.closeModal();
@@ -380,13 +414,13 @@ export class App {
       case 'donate': {
         const v = parseWon(ui.amount);
         const r = donate(s, v);
-        if (!r.ok) ui.msg = { ok: false, text: v > s.cash ? '현금이 모자람' : '금액을 넣어 주세요' };
+        if (!r.ok) ui.msg = { ok: false, text: v > s.cash ? '현금이 모자라요' : '금액을 넣어 주세요' };
         else {
           const t = onAction(s, { kind: 'donate' });
           this.save();
           ui.modals.shift();
           ui.amount = '';
-          this.toast(`${money(v)} 기부함. 고마워요${t.length ? ` · 새 칭호: ${t.map((x) => titleDef(x)?.name ?? x).join(', ')}` : ''}`);
+          this.toast(`${money(v)}을 기부했어요. 고마워요${t.length ? `. 새 칭호: ${t.map((x) => titleDef(x)?.name ?? x).join(', ')}` : ''}`);
         }
         break;
       }
@@ -394,22 +428,22 @@ export class App {
       case 'dep-out': {
         const v = parseWon(ui.amount);
         const r = act === 'dep-in' ? depositIn(s, v) : depositOut(s, v);
-        if (!r.ok) ui.msg = { ok: false, text: '금액이 잘못됐거나 모자람' };
+        if (!r.ok) ui.msg = { ok: false, text: '금액이 잘못됐거나 모자라요' };
         else {
           this.save();
           ui.amount = '';
-          ui.msg = { ok: true, text: act === 'dep-in' ? `${money(v)} 예금에 넣음` : `${money(v)} 예금에서 뺌` };
+          ui.msg = { ok: true, text: act === 'dep-in' ? `${money(v)}을 예금에 넣었어요` : `${money(v)}을 예금에서 뺐어요` };
         }
         break;
       }
       case 'repay': {
         const v = parseWon(ui.amount);
         const r = repayLoan(s, v);
-        if (!r.ok) ui.msg = { ok: false, text: '금액이 잘못됐거나 현금이 모자람' };
+        if (!r.ok) ui.msg = { ok: false, text: '금액이 잘못됐거나 현금이 모자라요' };
         else {
           this.save();
           ui.amount = '';
-          ui.msg = { ok: true, text: `${money(v)} 갚음` };
+          ui.msg = { ok: true, text: `${money(v)}을 갚았어요` };
         }
         break;
       }
@@ -423,7 +457,7 @@ export class App {
           this.save();
           ui.modals.shift();
           ui.amount = '';
-          this.toast(r.allocated > 0 ? `${r.allocated}주 배정! ${money(r.paid)} 냄. 상장하면 들어옴` : '경쟁이 심해서 한 주도 배정받지 못함');
+          this.toast(r.allocated > 0 ? `${r.allocated}주를 배정받고 ${money(r.paid)}을 냈어요. 상장하면 들어와요` : '경쟁이 심해서 한 주도 배정받지 못했어요');
         }
         break;
       }
@@ -438,7 +472,7 @@ export class App {
         if (!r.ok) this.toast(r.reason);
         else {
           this.save();
-          this.toast(r.active ? '황금손 켜짐! 이번 달 수익 1.5배, 손실 0.8배' : '황금손 끔 (횟수 돌려받음)');
+          this.toast(r.active ? '황금손을 켰어요' : '황금손을 껐어요. 횟수는 돌려받았어요');
         }
         break;
       }
@@ -498,7 +532,7 @@ export class App {
       const r = placeOrder(s, v, { assetId: id, side: ui.side, qty, limit: parseWon(ui.limit), leverage: lev });
       if (!r.ok) ui.msg = { ok: false, text: r.reason };
       else {
-        ui.msg = { ok: true, text: '예약함. 다음 달로를 누르면 그 달 안에 가격이 닿을 때 체결됨' };
+        ui.msg = { ok: true, text: '예약했어요. 다음 달로 넘어가면 가격이 닿을 때 체결돼요' };
         ui.qty = '';
         this.save();
       }
@@ -508,12 +542,12 @@ export class App {
       const r = buy(s, v, id, qty, lev);
       if (!r.ok) { ui.msg = { ok: false, text: r.reason }; return; }
       this.titleToast(onAction(s, { kind: 'buy', assetId: id, def: d }));
-      ui.msg = { ok: true, text: `${money(r.amount)}어치 삼${lev > 1 ? ` (빚투 ${lev}배)` : ''}` };
+      ui.msg = { ok: true, text: `${money(r.amount)}어치 샀어요${lev > 1 ? ` (빚투 ${lev}배)` : ''}` };
     } else {
       const r = sell(s, v, id, qty);
       if (!r.ok) { ui.msg = { ok: false, text: r.reason }; return; }
       this.titleToast(onAction(s, { kind: 'sell', assetId: id, def: d, gain: r.gain ?? 0, cost: r.cost ?? 0 }));
-      ui.msg = { ok: true, text: `${money(r.amount)}어치 팜 · 손익 ${(r.gain ?? 0) >= 0 ? '+' : ''}${money(r.gain ?? 0)}${r.bonus ? ` · 수익 감각 +${money(r.bonus)}` : ''}` };
+      ui.msg = { ok: true, text: `${money(r.amount)}어치 팔았어요. 손익 ${(r.gain ?? 0) >= 0 ? '+' : ''}${money(r.gain ?? 0)}${r.bonus ? `, 수익 감각 +${money(r.bonus)}` : ''}` };
     }
     ui.qty = '';
     this.save();
@@ -632,6 +666,7 @@ export class App {
       this.save();
       this.ui.modals = [];
       this.ui.msg = null;
+      this.ui.toast = null;
       this.ui.qty = '';
       this.ui.modals.push({ kind: 'month', log: res.log, newTitles: res.monthTitles, levelUp: res.levelUp });
       if (res.yearReport) this.ui.modals.push({ kind: 'year', report: res.yearReport, points: res.yearPoints, newTitles: res.yearTitles });
@@ -639,7 +674,7 @@ export class App {
         this.ui.modals.push({ kind: 'final' });
         this.submitRecord();
       }
-      if (s.marginShort && s.loan > 0) this.toast(`담보 부족! 담보 비율이 ${Math.round(MARGIN.maintenance * 100)}% 아래`);
+      if (s.marginShort && s.loan > 0) this.toast(`담보가 모자라요. 담보 비율이 ${Math.round(MARGIN.maintenance * 100)}% 아래예요`);
       this.ui.route = 'main';
       window.scrollTo(0, 0);
       this.render();

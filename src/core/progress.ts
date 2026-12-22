@@ -108,6 +108,11 @@ export interface TitleGoal {
   /** 0~1 */
   frac: number;
   text: string;
+  kind: 'asset' | 'donation';
+  /** 목표 금액 */
+  goal: number;
+  /** 목표까지 남은 금액 (0 아래로는 안 감) */
+  left: number;
 }
 
 const ASSET_GOALS: [string, number][] = [
@@ -123,13 +128,13 @@ export function titleGoals(titles: string[], net: number, donated: number): Titl
   const asset = ASSET_GOALS.find(([id]) => !titles.includes(id));
   if (asset) {
     const t = titleDef(asset[0])!;
-    out.push({ id: t.id, name: t.name, tier: t.tier, frac: Math.max(0, Math.min(1, net / asset[1])), text: `총자산 ${asset[1] / 1e8}억 원` });
+    out.push({ id: t.id, name: t.name, tier: t.tier, frac: Math.max(0, Math.min(1, net / asset[1])), text: `총자산 ${asset[1] / 1e8}억 원`, kind: 'asset', goal: asset[1], left: Math.max(0, asset[1] - net) });
   }
   const dIdx = THRESHOLDS.donation.findIndex((_, i) => !titles.includes(`don${i + 1}`));
   if (dIdx >= 0) {
     const t = titleDef(`don${dIdx + 1}`)!;
     const goal = THRESHOLDS.donation[dIdx]!;
-    out.push({ id: t.id, name: t.name, tier: t.tier, frac: Math.max(0, Math.min(1, donated / goal)), text: `누적 기부 ${goal >= 1e8 ? `${goal / 1e8}억` : `${goal / 1e4}만`} 원` });
+    out.push({ id: t.id, name: t.name, tier: t.tier, frac: Math.max(0, Math.min(1, donated / goal)), text: `누적 기부 ${goal >= 1e8 ? `${goal / 1e8}억` : `${goal / 1e4}만`} 원`, kind: 'donation', goal, left: Math.max(0, goal - donated) });
   }
   return out;
 }

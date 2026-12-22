@@ -1,213 +1,245 @@
-// 메인 화면: 신문 1면, 총자산, AI 지수, 이벤트, 다음 달로, 그래프, 보유 종목, 일정, 칭호 막대
+// 홈: 총자산, 신문 한 줄, 내 투자, 안 쓴 돈, 이번 달에 있을 일, 다음 목표, 황금손과 넘어가기
+// 폰은 한 줄로 내려가고, PC는 왼쪽(총자산·그래프·투자 표)과 오른쪽 회색 칸으로 나뉜다
 
-import { formatYearMonth, LAST_MONTH_INDEX, LAST_REAL_MONTH_INDEX, toYearMonth } from '../../core/calendar';
+import { formatYearMonth, LAST_MONTH_INDEX, toYearMonth } from '../../core/calendar';
 import { goldenHandLeft } from '../../core/awards';
+import { getMods } from '../../core/mods';
 import { titleGoals } from '../../core/progress';
-import { rumorHint, skillLevel } from '../../core/skills';
+import { skillLevel } from '../../core/skills';
 import { START_CASH } from '../../core/state';
 import { displayQty, holdingValue } from '../../core/trade';
 import { openIpoOffers } from '../../core/turn';
-import type { Rumor } from '../../engine/types';
-import { gauge, lineChart } from '../charts';
-import { lastResult, monthChange, summary, unitName, viewNow, type Ctx } from '../data';
-import { dayText, esc, money, pct, price, qtyText, updown } from '../format';
+import type { ScheduleItem } from '../../engine/types';
+import { lineChart } from '../charts';
+import { lastResult, summary, unitName, viewNow, type Ctx, type Summary } from '../data';
+import { esc, money, pct, price, qtyText, updown } from '../format';
 import { ICONS } from '../icons';
-import { tierBadge } from '../parts';
+import { avatar, shownMonth, stockDot } from '../parts';
+import type { UiState } from '../types';
 
-function paper(c: Ctx): string {
-  const r = lastResult(c);
-  const m = c.s.monthIndex;
-  if (!r) {
-    return `<article class="paper" aria-label="신문 1면">
-<div class="mast"><div class="name">모의경제신문</div><div class="meta"><span>창간호</span><span>2025년 1월</span><span>값 1,000만 원</span></div></div>
-<h1>1,000만 원 들고 2025년 1월로</h1>
-<p class="lead">2026년 12월까지는 실제로 있었던 시세와 사건이 그대로 나온다. 답을 알고 해도 되는 연습 구간이다. 2027년 1월부터는 게임이 만든 가상 시세라 누구도 답을 모른다. 투자 탭에서 사고, 아래 다음 달로 버튼을 누르면 한 달이 흐른다.</p>
-<div class="items">
-<article><span class="tg">안내</span><h2>2035년 12월에 최종 결산</h2></article>
-<article><span class="tg">안내</span><h2>세금과 수수료도 진짜처럼 나간다</h2></article>
-<article><span class="tg">안내</span><h2>빚투는 많이 벌고 많이 잃는다</h2></article>
-</div></article>`;
-  }
-  const { year, month } = toYearMonth(m - 1);
-  const rumors: { r: Rumor; early: boolean }[] = r.rumors.map((x) => ({ r: x, early: false }));
-  if (skillLevel(c.s, 'rumor_early') > 0 && c.s.phase !== 'finished') {
-    for (const x of c.sim.get(m).rumors) rumors.push({ r: x, early: true });
-  }
-  const rumorBox = rumors.slice(0, 3).map(({ r: x, early }, i) => {
-    const h = rumorHint(c.s, x, i);
-    const hint = h ? `<small>감: ${h.looksTrue ? '진짜 같음' : '찌라시 같음'} (맞을 확률 약 ${Math.round(h.accuracy * 100)}%)</small>` : '<small>진짜일 수도, 찌라시일 수도</small>';
-    return `<div class="rumor"><b>${early ? '미리 들은 소문' : '소문'}</b><span class="txt">${esc(x.text)}</span>${hint}</div>`;
-  }).join('');
-  return `<article class="paper" aria-label="신문 1면">
-${r.news.big ? '<div class="stamp" aria-label="큰 뉴스">뉴스</div>' : ''}
-<div class="mast"><div class="name">모의경제신문</div><div class="meta"><span>${year}년 ${month}월 마감호</span><span>${m - 1 <= LAST_REAL_MONTH_INDEX ? '실제 기록 요약' : '가상 세계 뉴스'}</span><span>제${m}호</span></div></div>
-<h1>${esc(r.news.headline)}</h1>
-<p class="lead">${esc(r.news.lead)}</p>
-${r.news.items.length ? `<div class="items">${r.news.items.slice(0, 3).map((it) => `<article><span class="tg">${esc(it.tag)}</span><h2>${esc(it.title)}</h2></article>`).join('')}</div>` : ''}
-${rumorBox}
-</article>`;
+/** 퍼센트에서 + 부호만 뺀 모양 (금액 쪽에 이미 부호가 있을 때) */
+const absPct = (x: number) => pct(Math.abs(x)).replace('+', '');
+const signed = (n: number) => `${n > 0 ? '+' : ''}${money(n)}`;
+
+/** 금액이 길어져도 한 줄에 들어가게 글자를 줄인다 */
+const sizeClass = (text: string) => (text.length > 14 ? ' xlong' : text.length > 10 ? ' long' : '');
+
+interface Holding {
+  id: string;
+  name: string;
+  qty: string;
+  price: number;
+  value: number;
+  rate: number;
+  tag: string;
 }
 
-function assetCard(c: Ctx): string {
-  const sm = summary(c);
-  const s = c.s;
-  const third = s.loan > 0 ? ['빚투 대출', money(s.loan), 'down'] : ['예금', money(s.deposit), ''];
-  return `<section class="card hero asset-card" aria-label="총자산">
-<span class="muted">총자산 (빚 뺀 값)</span>
-<div class="big disp goldtext num">${money(sm.net)}</div>
-<div class="num ${updown(sm.monthGain)}">지난달 ${sm.monthGain >= 0 ? '+' : ''}${money(sm.monthGain)} (${pct(sm.monthRate)}) · 처음보다 ${pct(sm.totalRate)}</div>
-<div class="trio"><div><span>현금</span><span class="num">${money(s.cash)}</span></div><div><span>투자 중</span><span class="num">${money(sm.invested)}</span></div><div><span>${third[0]}</span><span class="num ${third[2]}">${third[1]}</span></div></div>
-</section>`;
-}
-
-function aiCard(c: Ctx): string {
-  const r = lastResult(c);
-  const v = r?.macro.aiIndex ?? 50;
-  const prev = c.s.monthIndex >= 2 ? c.sim.get(c.s.monthIndex - 2).macro.aiIndex : null;
-  const diff = prev === null ? '' : `<span class="num ${updown(v - prev)}">지난달보다 ${v - prev >= 0 ? '+' : ''}${(v - prev).toFixed(0)}</span>`;
-  return `<section class="card ai-card" aria-label="AI 지수">${gauge(v, 'small', `AI 지수 ${Math.round(v)}`)}
-<div style="display:flex;flex-direction:column;gap:4px"><h2>AI 지수</h2>${diff}<span class="muted" style="font-size:13px">AI에 돈과 관심이 얼마나 몰렸는지 (게임 계산). 너무 높으면 과열</span>
-<button type="button" class="btn-soft" data-action="go" data-arg="index">지수 탭 보기</button></div></section>`;
-}
-
-function eventCard(c: Ctx): string {
-  const offers = openIpoOffers(c.sim, c.s.monthIndex).filter((o) => !c.s.ipo.some((a) => a.assetId === o.assetId));
-  if (offers.length && c.s.phase !== 'finished') {
-    const o = offers[0]!;
-    return `<section class="card goldline" aria-label="이벤트"><span class="badge">공모주 청약</span><h2>${esc(o.name)}</h2>
-<div class="kv"><span>공모가</span><span class="num">${price(o.offerPrice)}</span></div>
-<span class="muted" style="font-size:13px">이번 달 안에 신청해야 함. 신청한 만큼 다 받지는 못함</span>
-<button type="button" class="btn-line" data-action="ipo-open" data-arg="${esc(o.assetId)}">청약하기</button></section>`;
-  }
-  if (c.s.ipo.length) {
-    return `<section class="card" aria-label="이벤트"><span class="badge">상장 대기</span>${c.s.ipo.map((a) => `<div class="kv"><span>${esc(a.name)}</span><span class="num">${a.qty}주 · 공모가 ${price(a.offerPrice)}</span></div>`).join('')}<span class="muted" style="font-size:13px">이번 달 상장하면 보유 종목으로 들어옴</span></section>`;
-  }
-  return '';
-}
-
-function goldenCard(c: Ctx): string {
-  const s = c.s;
-  if (s.phase === 'finished') return '';
-  const on = s.goldenHand.active;
-  const left = goldenHandLeft(s);
-  return `<section class="card${on ? ' goldline' : ''}" aria-label="황금손" style="flex-direction:row;align-items:center;gap:14px;flex-wrap:wrap">
-<div style="flex:1 1 180px;display:flex;flex-direction:column;gap:2px"><h2>${on ? '<span class="goldtext">황금손 켜짐</span>' : '황금손'}</h2><span class="muted" style="font-size:13px">쓴 달만 수익 1.5배, 손실 0.8배 · 올해 ${on ? '이번 달 사용 중' : `${left}번 남음`}</span></div>
-<button type="button" class="${on ? 'btn-soft' : 'btn-line'}" data-action="golden"${!on && left <= 0 ? ' disabled' : ''} aria-pressed="${on}">${on ? '끄기' : '이번 달에 쓰기'}</button></section>`;
-}
-
-function nextButton(c: Ctx): string {
-  const s = c.s;
-  if (s.phase === 'finished') {
-    return `<div class="next-wrap"><button type="button" class="btn-gold btn-next" data-action="final">최종 결산 보기</button></div>`;
-  }
-  const n = s.monthIndex + 1;
-  const label = s.monthIndex >= LAST_MONTH_INDEX && s.phase === 'playing' ? '마지막 달 진행 ▶' : '다음 달로 ▶';
-  return `<div class="next-wrap"><button type="button" class="btn-gold btn-next" data-action="next">${label}<small class="num" style="display:block">${formatYearMonth(s.monthIndex)}을 진행하고 ${formatYearMonth(n)}로</small></button></div>`;
-}
-
-function bestWorst(c: Ctx): string {
-  const items = Object.keys(c.s.holdings)
-    .map((id) => ({ id, ch: monthChange(c, id) }))
-    .filter((x): x is { id: string; ch: number } => x.ch !== null);
-  items.sort((a, b) => b.ch - a.ch);
-  const row = (x: { id: string; ch: number } | undefined, kind: 'up' | 'down') =>
-    x
-      ? `<div class="best ${kind}"><div><div class="lab">${kind === 'up' ? '제일 많이 오름' : '제일 많이 내림'}</div><div class="nm">${esc(c.sim.def(x.id)?.name ?? x.id)}</div></div><div class="v disp num ${updown(x.ch)}">${pct(x.ch)}</div></div>`
-      : '';
-  const lm = c.s.lastMonth;
-  const best = items[0];
-  const worst = items.length > 1 ? items.at(-1) : undefined;
-  return `<section class="card" aria-label="지난달 정리"><h2>지난달 정리</h2>
-${items.length ? row(best, best && best.ch >= 0 ? 'up' : 'down') + (worst ? row(worst, worst.ch >= 0 ? 'up' : 'down') : '') : `<span class="muted">${Object.keys(c.s.holdings).length ? '한 달이 지나면 오르내림이 보임' : '들고 있는 종목이 없음'}</span>`}
-<div class="inset" style="display:flex;flex-direction:column;gap:6px">
-<div class="kv"><span>낸 수수료·환전 비용</span><span class="num">${money(lm?.fees ?? 0)}</span></div>
-<div class="kv"><span>낸 세금</span><span class="num">${money(lm?.taxes ?? 0)}</span></div>
-<div class="kv"><span>받은 배당·이자</span><span class="num ${(lm?.dividends ?? 0) + (lm?.interest ?? 0) > 0 ? 'up' : ''}">${money((lm?.dividends ?? 0) + (lm?.interest ?? 0))}</span></div>
-${(c.s.turnCosts.fees + c.s.turnCosts.taxes) > 0 ? `<div class="kv"><span>이번 달 지금까지 낸 돈</span><span class="num">${money(c.s.turnCosts.fees + c.s.turnCosts.taxes)}</span></div>` : ''}
-</div></section>`;
-}
-
-function holdingsTable(c: Ctx): string {
+function holdings(c: Ctx): Holding[] {
   const v = viewNow(c);
-  const ids = Object.keys(c.s.holdings);
-  if (!ids.length && !c.s.deposit) {
-    return `<section class="card span2" aria-label="보유 종목"><h2>보유 종목</h2><span class="muted">아직 산 것이 없음. 투자 탭에서 사 보세요</span><button type="button" class="btn-solid" style="align-self:flex-start" data-action="go" data-arg="trade">투자하러 가기</button></section>`;
-  }
-  const rows = ids
-    .map((id) => {
-      const h = c.s.holdings[id]!;
+  return Object.entries(c.s.holdings)
+    .map(([id, h]) => {
       const d = c.sim.def(id)!;
-      const val = holdingValue(v, id, h);
-      const rate = h.costBasis > 0 ? val / h.costBasis - 1 : 0;
+      const value = holdingValue(v, id, h);
       const st = v.status[id];
-      const tag = st === 'delisted' ? ' <span class="tag-hot">상장폐지</span>' : st === 'defaulted' ? ' <span class="tag-hot">부도</span>' : '';
-      return { val, html: `<tr class="click" data-action="pick" data-arg="${esc(id)}"><th scope="row">${esc(d.name)}${tag}</th><td class="num hide-phone">${qtyText(displayQty(d, h.qty), unitName(d))}</td><td class="num hide-phone">${price(v.priceKRW[id] ?? 0)}</td><td class="num">${money(val, true)}</td><td class="num ${updown(rate)}">${pct(rate)}</td></tr>` };
+      return {
+        id, name: d.name, qty: qtyText(displayQty(d, h.qty), unitName(d)), price: v.priceKRW[id] ?? 0, value,
+        rate: h.costBasis > 0 ? value / h.costBasis - 1 : 0,
+        tag: st === 'delisted' ? '상장폐지' : st === 'defaulted' ? '부도' : '',
+      };
     })
-    .sort((a, b) => b.val - a.val)
-    .map((x) => x.html)
-    .join('');
-  const dep = c.s.deposit ? `<tr><th scope="row">정기예금</th><td class="hide-phone"></td><td class="hide-phone"></td><td class="num">${money(c.s.deposit, true)}</td><td class="muted">이자</td></tr>` : '';
-  return `<section class="card span2" aria-label="보유 종목"><h2>보유 종목</h2>
-<div style="overflow-x:auto"><table class="t"><thead><tr><th scope="col">종목</th><th scope="col" class="hide-phone">수량</th><th scope="col" class="hide-phone">지금 가격</th><th scope="col">평가 금액</th><th scope="col">수익률</th></tr></thead><tbody>${rows}${dep}</tbody></table></div></section>`;
+    .sort((a, b) => b.value - a.value);
 }
 
-function ordersCard(c: Ctx): string {
-  if (!c.s.orders.length) return '';
-  const rows = c.s.orders.map((o) => {
-    const d = c.sim.def(o.assetId)!;
-    return `<tr><th scope="row">${esc(d.name)}</th><td class="${o.side === 'buy' ? 'up' : 'down'}">${o.side === 'buy' ? '사기' : '팔기'}${o.leverage > 1 ? ` ${o.leverage}배` : ''}</td><td class="num">${qtyText(displayQty(d, o.qty), unitName(d))}</td><td class="num">${price(o.limit)}</td><td><button type="button" class="chip" data-action="cancel-order" data-arg="${o.id}">취소</button></td></tr>`;
-  }).join('');
-  return `<section class="card span2" aria-label="예약 주문"><h2>예약 주문 <span class="muted" style="font-size:13px;font-weight:400">다음 달 안에 그 가격에 닿으면 체결, 못 닿으면 취소</span></h2>
-<div style="overflow-x:auto"><table class="t"><thead><tr><th scope="col">종목</th><th scope="col">주문</th><th scope="col">수량</th><th scope="col">정한 가격</th><th scope="col"><span class="sr-only">취소</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+const tag = (h: Holding) => (h.tag ? ` <span class="tag-bad">${h.tag}</span>` : '');
+
+/** 총자산 금액 아래 줄: 지난달과 비교, 빚 안내 */
+function totalNotes(c: Ctx, sm: Summary): string {
+  const s = c.s;
+  const change = s.assetHistory.length
+    ? `<div class="delta num ${updown(sm.monthGain)}">지난달보다 ${signed(sm.monthGain)} (${absPct(sm.monthRate)})</div>`
+    : '<div class="delta sub">1,000만 원으로 시작했어요</div>';
+  return change + (s.loan > 0 ? `<div class="sub">빌린 돈 ${money(s.loan)}을 뺀 금액이에요</div>` : '');
 }
 
-function scheduleCard(c: Ctx): string {
+function danger(c: Ctx, sm: Summary): string {
+  const s = c.s;
+  const ratio = Math.round(sm.collateral * 100);
+  if (!s.marginShort && !sm.danger) return '';
+  const text = s.marginShort
+    ? `담보 비율이 ${ratio}%라서 140% 아래예요. 이틀 안에 채우지 못하면 강제로 팔려요 (반대매매). 빚을 갚아 주세요`
+    : `담보 비율이 ${ratio}%예요. 140% 아래로 떨어지면 강제로 팔릴 수 있어요`;
+  return `<div class="danger"${s.marginShort ? ' role="alert"' : ''}>${ICONS.warn}<span>${text}</span><button type="button" class="btn-small" data-action="loan-open">빚 갚기</button></div>`;
+}
+
+function assetChart(c: Ctx, w: number, h: number): string {
+  const hist = [START_CASH, ...c.s.assetHistory];
+  if (hist.length < 2) return '<p class="sub empty-chart">한 달이 지나면 그래프가 보여요</p>';
+  return `${lineChart(hist, { w, h, label: `총자산 흐름, 지금 ${money(hist.at(-1)!)}` })}
+<div class="chart-cap"><span>2025년 1월, 1,000만 원으로 시작</span><span>${formatYearMonth(c.s.assetHistory.length - 1)}</span></div>`;
+}
+
+export function newsTitle(c: Ctx): { title: string; lead: string; rumors: number } {
   const r = lastResult(c);
-  const items = (r?.schedule ?? []).map((x) => {
-    const ex = x.expected ? ` <span class="muted">(게임 추정: 인하 ${Math.round(x.expected.cut * 100)}% · 동결 ${Math.round(x.expected.hold * 100)}% · 인상 ${Math.round(x.expected.hike * 100)}%)</span>` : '';
-    return `<div class="sched"><span class="d num">${dayText(x.date)}</span><span>${esc(x.title)}${ex}</span></div>`;
-  });
-  for (const o of openIpoOffers(c.sim, c.s.monthIndex)) items.push(`<div class="sched"><span class="d">이번 달</span><span>${esc(o.name)} 공모주 청약 마감</span></div>`);
-  return `<section class="card" aria-label="다가오는 일정"><h2>이번 달 일정</h2>${items.length ? items.join('') : '<span class="muted">큰 일정 없음</span>'}</section>`;
+  if (!r) return { title: '1,000만 원 들고 2025년 1월로', lead: '처음이라면 눌러서 읽어 보세요', rumors: 0 };
+  let rumors = r.rumors.length;
+  if (skillLevel(c.s, 'rumor_early') > 0 && c.s.phase !== 'finished') rumors += c.sim.get(c.s.monthIndex).rumors.length;
+  return { title: r.news.headline || '이번 달 소식', lead: r.news.lead, rumors: Math.min(3, rumors) };
 }
 
-function goalsCard(c: Ctx): string {
-  const sm = summary(c);
-  const goals = titleGoals(c.s.titles, sm.net, c.s.donatedTotal);
-  if (!goals.length) return '';
-  return `<section class="card" aria-label="진행 중인 칭호"><h2>진행 중인 칭호</h2>${goals.map((g) => `<div class="prog"><div class="kv"><span>${tierBadge(g.name, g.tier)}</span><span class="num">${Math.floor(g.frac * 100)}%</span></div><div class="bar thick"><div style="width:${(g.frac * 100).toFixed(1)}%"></div></div><span class="muted" style="font-size:12px">${esc(g.text)}</span></div>`).join('')}</section>`;
+const rumorTag = (n: number) => (n ? `<span class="rumor-count">소문 ${n}개</span>` : '');
+
+function scheduleText(x: ScheduleItem): { title: string; desc: string } {
+  const e = x.expected;
+  const odds = e ? `그대로 ${Math.round(e.hold * 100)}%, 올림 ${Math.round(e.hike * 100)}%, 내림 ${Math.round(e.cut * 100)}%` : '';
+  switch (x.kind) {
+    case 'FOMC': return { title: '미국이 금리를 정해요', desc: odds };
+    case 'BOK': return { title: '한국은행이 금리를 정해요', desc: odds };
+    case 'earnings': return { title: '실적 발표가 시작돼요', desc: '회사들이 얼마나 벌었는지 알려요' };
+    case 'halving': return { title: '비트코인 반감기가 와요', desc: '새로 캐는 양이 절반이 돼요' };
+    default: return { title: x.title, desc: '새로 상장하는 날이에요' };
+  }
 }
 
-function alertBanner(c: Ctx): string {
-  const sm = summary(c);
+const event = (box: string, title: string, desc: string, button = '') =>
+  `<li class="event">${box}<div class="event-text"><b>${esc(title)}</b>${desc ? `<span class="sub">${esc(desc)}</span>` : ''}</div>${button}</li>`;
+const wordBox = (word: string) => `<span class="datebox word">${word}</span>`;
+const dateBox = (d: string) => `<span class="datebox"><small>${+d.slice(4, 6)}월</small><b>${+d.slice(6, 8)}</b></span>`;
+
+function events(c: Ctx): string {
   const s = c.s;
   const out: string[] = [];
-  if (s.marginShort) {
-    out.push(`<div class="alert" role="alert">${ICONS.warn}<span>담보 비율이 ${Math.round(sm.collateral * 100)}%로 140% 아래. 2거래일 안에 못 채우면 강제로 팔림 (반대매매). 현금을 넣거나 빚을 갚으세요.</span><button type="button" class="btn-soft" data-action="loan-open">빚 갚기</button></div>`);
-  } else if (sm.danger) {
-    out.push(`<div class="alert">${ICONS.warn}<span>담보 비율 ${Math.round(sm.collateral * 100)}%. 140% 아래로 떨어지면 강제로 팔릴 수 있음</span><button type="button" class="btn-soft" data-action="loan-open">빚 갚기</button></div>`);
+  if (s.phase !== 'finished') {
+    for (const o of openIpoOffers(c.sim, s.monthIndex)) {
+      if (s.ipo.some((a) => a.assetId === o.assetId)) continue;
+      out.push(event(wordBox('청약'), `${o.name} 공모주`, `공모가 ${price(o.offerPrice)}. 이번 달 안에 신청해야 하고, 신청한 만큼 다 받지는 못해요`,
+        `<button type="button" class="btn-small brand" data-action="ipo-open" data-arg="${esc(o.assetId)}">청약하기</button>`));
+    }
   }
-  if (s.phase === 'infinite') out.push(`<div class="alert" style="border-color:var(--gold);background:rgba(232,194,106,.08);color:var(--gold-light)">무한 모드: 이 기록은 순위표에 올라가지 않음</div>`);
-  return out.join('');
+  for (const a of s.ipo) out.push(event(wordBox('대기'), `${a.name} 상장 대기`, `${a.qty}주, 공모가 ${price(a.offerPrice)}. 상장하면 내 투자에 들어와요`));
+  for (const o of s.orders) {
+    const d = c.sim.def(o.assetId)!;
+    out.push(event(wordBox('예약'), `${d.name} ${qtyText(displayQty(d, o.qty), unitName(d))} ${o.side === 'buy' ? '구매' : '판매'}${o.leverage > 1 ? ` (빚투 ${o.leverage}배)` : ''}`,
+      `${price(o.limit)}에 닿으면 체결되고, 못 닿으면 취소돼요`,
+      `<button type="button" class="btn-small" data-action="cancel-order" data-arg="${o.id}">예약 취소</button>`));
+  }
+  for (const x of lastResult(c)?.schedule ?? []) {
+    const t = scheduleText(x);
+    out.push(event(dateBox(x.date), t.title, t.desc));
+  }
+  return out.length ? `<ul class="events">${out.join('')}</ul>` : '<p class="sub">이번 달엔 큰 일정이 없어요</p>';
 }
 
-export function mainScreen(c: Ctx): string {
+function aiRow(c: Ctx): string {
+  const r = lastResult(c);
+  let title = 'AI 지수';
+  let desc = 'AI에 돈과 관심이 얼마나 몰렸는지 보여 줘요';
+  if (r) {
+    const v = r.macro.aiIndex;
+    title = `AI 지수 ${Math.round(v)}점`;
+    if (c.s.monthIndex >= 2) {
+      const diff = Math.round(v - c.sim.get(c.s.monthIndex - 2).macro.aiIndex);
+      desc = diff === 0 ? '지난달과 같아요' : `지난달보다 ${Math.abs(diff)}점 ${diff > 0 ? '올랐어요' : '내렸어요'}`;
+    }
+  }
+  return `<button type="button" class="link-row" data-action="go" data-arg="index"><span class="event-text"><b>${title}</b><span class="sub">${desc}</span></span>${ICONS.next}</button>`;
+}
+
+function goals(c: Ctx, sm: Summary): string {
+  return titleGoals(c.s.titles, sm.net, c.s.donatedTotal).map((g) => {
+    const goal = `${g.kind === 'donation' ? '기부 ' : ''}${money(g.goal)}`;
+    const head = g.left > 0 ? `${goal}까지 ${money(g.left)} 남았어요` : `${goal}을 채웠어요`;
+    const sub = g.left > 0 ? `${g.kind === 'donation' ? '다 채우면' : '다 모으면'} ‘${g.name}’ 칭호를 받아요` : `달이 지나면 ‘${g.name}’ 칭호를 받아요`;
+    return `<div class="goal"><h3>${head}</h3><div class="bar" role="progressbar" aria-label="${esc(g.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(g.frac * 100)}"><div style="width:${(g.frac * 100).toFixed(1)}%"></div></div><p class="sub">${esc(sub)}</p></div>`;
+  }).join('');
+}
+
+/** 황금손 스위치와 다음 달 버튼 */
+function actions(c: Ctx): string {
   const s = c.s;
-  const hist = [START_CASH, ...s.assetHistory];
-  return `${alertBanner(c)}
-<div class="row">${paper(c)}
-<div class="side">${assetCard(c)}${aiCard(c)}${eventCard(c)}${goldenCard(c)}${nextButton(c)}</div></div>
-<div class="grid3">
-<section class="card span2" aria-label="총자산 흐름"><h2>총자산 흐름</h2>${lineChart(hist, { label: `총자산 흐름, 지금 ${money(hist.at(-1)!)}` })}
-<div class="legend"><span>2025년 1월 1,000만 원에서 시작</span>${s.loan > 0 ? `<span>빚투 대출 ${money(s.loan)}</span>` : ''}</div></section>
-${bestWorst(c)}
-${holdingsTable(c)}
-${scheduleCard(c)}
-${ordersCard(c)}
-${goalsCard(c)}
-<section class="card" aria-label="돈 관리"><h2>돈 관리</h2>
-<button type="button" class="btn-soft" data-action="deposit-open">정기예금 넣기·빼기</button>
-${s.loan > 0 ? '<button type="button" class="btn-soft" data-action="loan-open">빚투 대출 갚기</button>' : ''}
-<button type="button" class="btn-soft" data-action="donate-open">기부하기</button></section>
+  if (s.phase === 'finished') return '<button type="button" class="btn-big" data-action="final">최종 결과 보기</button>';
+  const on = s.goldenHand.active;
+  const left = goldenHandLeft(s);
+  const used = !on && left <= 0;
+  const many = getMods(s).goldenHandUses > 1;
+  const desc = used ? '올해는 다 썼어요' : `이번 달 수익 1.5배, 손실 0.8배예요${many && !on ? `. 올해 ${left}번 남았어요` : ''}`;
+  const next = toYearMonth(s.monthIndex + 1).month;
+  const label = s.monthIndex >= LAST_MONTH_INDEX && s.phase === 'playing' ? '마지막 달 넘기기' : `${next}월로 넘어가기`;
+  return `<div class="golden"><div class="event-text"><b id="golden-name">황금손 쓰기</b><span class="sub">${desc}</span></div>
+<button type="button" class="switch" role="switch" aria-checked="${on}" aria-labelledby="golden-name" data-action="golden"${used ? ' disabled' : ''}><i></i></button></div>
+<button type="button" class="btn-big" data-action="next">${on ? `황금손 쓰고 ${label}` : label}</button>`;
+}
+
+function cashRow(c: Ctx, phone: boolean): string {
+  const s = c.s;
+  const dep = s.deposit > 0 ? `<span class="sub">예금 ${money(s.deposit)}</span>` : '';
+  const invest = phone ? '<button type="button" class="btn-small brand" data-action="go" data-arg="trade">투자하기</button>' : '';
+  const loan = s.loan > 0
+    ? `<div class="cash"><div class="event-text"><span class="sub">빌린 돈</span><b class="down">${money(s.loan)}</b></div><button type="button" class="btn-small" data-action="loan-open">빚 갚기</button></div>`
+    : '';
+  return `<div class="cash"><div class="event-text"><span class="sub">아직 안 쓴 돈</span><b>${money(s.cash)}</b>${dep}</div>
+<div class="btns"><button type="button" class="btn-small" data-action="deposit-open">${phone ? '예금' : '예금하기'}</button>${invest}</div></div>${loan}`;
+}
+
+function emptyHoldings(c: Ctx): string {
+  const first = !c.s.titles.includes('first_buy');
+  return `<p class="sub">${first ? '아직 산 주식이 없어요' : '지금 가진 주식이 없어요'}</p><button type="button" class="btn-small brand" data-action="go" data-arg="trade">${first ? '첫 주식 고르기' : '주식 고르기'}</button>`;
+}
+
+const infiniteNote = (c: Ctx) => (c.s.phase === 'infinite' ? '<p class="sub note">무한 모드라서 순위표에는 안 올라가요</p>' : '');
+
+function phoneHome(c: Ctx, ui: UiState): string {
+  const s = c.s;
+  const sm = summary(c);
+  const amount = money(sm.net);
+  const news = newsTitle(c);
+  const list = holdings(c);
+  const invested = list.reduce((a, h) => a + h.value, 0);
+  const rows = list.map((h) => `<li><button type="button" class="stock-row" data-action="pick" data-arg="${esc(h.id)}">${stockDot(h.id, h.name)}
+<span class="stock-name"><b>${esc(h.name)}${tag(h)}</b><span class="sub num">${h.qty}</span></span>
+<span class="stock-val"><b class="num">${money(h.value)}</b><span class="num ${updown(h.rate)}">${pct(h.rate)}</span></span></button></li>`).join('');
+  const goalHtml = goals(c, sm);
+  return `<div class="home">
+<header class="home-head"><h1>${formatYearMonth(shownMonth(s))}</h1><button type="button" class="me-btn" data-action="go" data-arg="profile" aria-label="프로필"><span>Lv.${s.level}</span>${avatar(s.profile.color, s.profile.nickname, 40)}</button></header>
+<section class="total" aria-label="총자산"><span class="sub">내 총자산</span>
+<button type="button" class="total-btn" data-action="asset-chart" aria-expanded="${ui.assetOpen}"><span class="big-money${sizeClass(amount)}">${amount}</span></button>
+${totalNotes(c, sm)}${ui.assetOpen ? `<div class="total-chart">${assetChart(c, 342, 150)}</div>` : ''}${danger(c, sm)}</section>
+<button type="button" class="news-row" data-action="news-open"><span class="news-ico">${ICONS.news}</span><span class="event-text"><b>${esc(news.title)}</b><span class="sub clamp">${esc(news.lead)}</span>${rumorTag(news.rumors)}</span>${ICONS.next}</button>
+<div class="band"></div>
+<section class="block" aria-label="내 투자"><div class="block-head"><h2>내 투자</h2><b class="num">${money(invested)}</b></div>
+${list.length ? `<ul class="stock-list">${rows}</ul>` : emptyHoldings(c)}
+${cashRow(c, true)}</section>
+<div class="band"></div>
+<section class="block" aria-label="이번 달에 있을 일"><h2>이번 달에 있을 일</h2>${events(c)}${aiRow(c)}</section>
+${goalHtml ? `<div class="band"></div><section class="block" aria-label="다음 목표">${goalHtml}</section>` : ''}
+${infiniteNote(c)}
+<div class="dock">${actions(c)}</div>
 </div>`;
+}
+
+function pcHome(c: Ctx): string {
+  const s = c.s;
+  const sm = summary(c);
+  const amount = money(sm.net);
+  const news = newsTitle(c);
+  const list = holdings(c);
+  const invested = list.reduce((a, h) => a + h.value, 0);
+  const rows = list.map((h) => `<tr class="click" data-action="pick" data-arg="${esc(h.id)}">
+<th scope="row"><button type="button" class="stock-link">${stockDot(h.id, h.name)}<span class="stock-name"><b>${esc(h.name)}${tag(h)}</b><span class="sub num">${h.qty}</span></span></button></th>
+<td class="num">${price(h.price)}</td><td class="num strong">${money(h.value)}</td><td class="num strong ${updown(h.rate)}">${pct(h.rate)}</td></tr>`).join('');
+  return `<div class="home-pc">
+<section class="total" aria-label="총자산"><span class="sub">내 총자산</span><div class="big-money${sizeClass(amount)}">${amount}</div>
+${totalNotes(c, sm)}${danger(c, sm)}<div class="total-chart">${assetChart(c, 840, 230)}</div>${infiniteNote(c)}</section>
+<section class="inv" aria-label="내 투자"><div class="block-head"><h2>내 투자 <span class="num">${money(invested)}</span></h2><button type="button" class="btn-small brand" data-action="go" data-arg="trade">투자하기</button></div>
+${list.length ? `<table class="holding-table"><thead><tr><th scope="col">종목</th><th scope="col">지금 가격</th><th scope="col">내 금액</th><th scope="col">수익률</th></tr></thead><tbody>${rows}</tbody></table>` : emptyHoldings(c)}</section>
+<aside class="side-panel" aria-label="이번 달"><h2>${formatYearMonth(shownMonth(s))}</h2>
+<div class="news-box"><b>${esc(news.title)}</b><p class="sub">${esc(news.lead)}</p><button type="button" class="text-btn" data-action="news-open">신문 더 보기</button>${rumorTag(news.rumors)}</div>
+${events(c)}
+${cashRow(c, false)}
+${goals(c, sm)}
+<div class="side-actions">${actions(c)}</div></aside>
+</div>`;
+}
+
+export function mainScreen(c: Ctx, ui: UiState, phone: boolean): string {
+  return phone ? phoneHome(c, ui) : pcHome(c);
 }

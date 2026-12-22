@@ -1,14 +1,18 @@
 // 창: 달 결과, 연말 결산, 최종 결산, 기부, 예금, 빚 갚기, 공모주 청약, 새 판
 
-import { formatYearMonth } from '../core/calendar';
+import { formatYearMonth, LAST_REAL_MONTH_INDEX, toYearMonth } from '../core/calendar';
 import { TAX } from '../core/config';
+import { levelName, titleDef } from '../core/progress';
+import { rumorHint, skillLevel } from '../core/skills';
+import { START_CASH, type MonthNotice } from '../core/state';
 import { IPO_DEPOSIT_RATE } from '../core/trade';
 import { openIpoOffers } from '../core/turn';
 import { TRACK_NAMES, type TrackId } from '../engine/scenario';
-import { summary, type Ctx } from './data';
+import type { Rumor } from '../engine/types';
+import { lastResult, monthChange, summary, type Ctx } from './data';
 import { esc, money, num, pct, price, updown, won } from './format';
 import { ICONS } from './icons';
-import { titleBadge } from './parts';
+import { stockDot, titleBadge } from './parts';
 import type { Modal, UiState } from './types';
 
 const head = (title: string, closable = true) =>
@@ -20,6 +24,99 @@ const titlesLine = (ids: string[]) =>
 const amountField = (ui: UiState, label: string, hint: string) =>
   `<label class="field">${esc(label)}<input id="amount" data-input="amount" inputmode="numeric" autocomplete="off" value="${esc(ui.amount)}" placeholder="0"></label><span class="muted num" style="font-size:12px">${hint}</span>`;
 
+/** 결과 화면에서 빨간 글씨로 먼저 보여 주는 알림 */
+const BAD_FIRST = new Set(['margin_call', 'forced_sale', 'delist', 'default']);
+
+/** 지난달 동안 내가 가진 종목 중 가장 많이 오른 것과 내린 것. 오른 게 없으면 up은 비고, 내린 게 없으면 down이 빈다 */
+export function movers(c: Ctx): { up: { id: string; ch: number } | null; down: { id: string; ch: number } | null; count: number } {
+  const items = Object.keys(c.s.holdings)
+    .map((id) => ({ id, ch: monthChange(c, id) }))
+    .filter((x): x is { id: string; ch: number } => x.ch !== null)
+    .sort((a, b) => b.ch - a.ch);
+  const top = items[0];
+  const bottom = items.at(-1);
+  return { up: top && top.ch > 0 ? top : null, down: bottom && bottom.ch < 0 ? bottom : null, count: items.length };
+}
+
+function monthResult(c: Ctx, m: Extract<Modal, { kind: 'month' }>): string {
+  const s = c.s;
+  const l = m.log;
+  const h = s.assetHistory;
+  const end = h[l.monthIndex] ?? 0;
+  const prev = l.monthIndex > 0 ? h[l.monthIndex - 1] ?? 0 : START_CASH;
+  const gain = end - prev;
+  const { year, month } = toYearMonth(l.monthIndex);
+  const title = gain === 0
+    ? '총자산이<br>그대로예요'
+    : `<span class="count ${updown(gain)}" data-count="${Math.abs(gain)}">${money(Math.abs(gain))}</span><br>${gain > 0 ? '벌었어요' : '잃었어요'}`;
+
+  const item = (n: MonthNotice) => `<li class="notice"><span class="k">${NOTICE_KIND[n.kind] ?? ''}</span><span>${esc(n.text)}</span></li>`;
+  const bad = l.notices.filter((n) => BAD_FIRST.has(n.kind));
+  // 칭호 알림은 회색 상자에서 보여 주므로 여기서는 뺀다
+  const rest = l.notices.filter((n) => !BAD_FIRST.has(n.kind) && n.kind !== 'title');
+
+  const mv = movers(c);
+  const mover = (x: { id: string; ch: number }, word: string) => {
+    const name = c.sim.def(x.id)?.name ?? x.id;
+    return `<li class="mover">${stockDot(x.id, name)}<span>${word} <b>${esc(name)}</b></span><b class="num ${updown(x.ch)}">${pct(x.ch)}</b></li>`;
+  };
+  const many = mv.count > 1;
+  const movs = [mv.up ? mover(mv.up, many ? '가장 많이 오른 건' : '오른 건') : '', mv.down ? mover(mv.down, many ? '가장 많이 내린 건' : '내린 건') : ''].join('');
+
+  const titles = [...new Set([...m.newTitles, ...l.notices.filter((n) => n.kind === 'title').map((n) => n.text.replace(/^새 칭호: /, ''))])];
+  const names = [...new Set(titles.map((x) => titleDef(x)?.name ?? x))];
+  const rewards = [
+    m.levelUp > 0 ? `<div class="kv"><span>레벨이 올랐어요</span><b>Lv.${s.level} ${esc(levelName(s.level))}</b></div>` : '',
+    ...names.map((n) => `<div class="kv"><span>새 칭호를 받았어요</span><b>${esc(n)}</b></div>`),
+  ].join('');
+
+  const income = l.dividends + l.interest;
+  const cost = (label: string, v: number) => `<div class="kv"><span>${label}</span><b class="num">${won(v)}</b></div>`;
+  const costs = l.fees + l.taxes + l.loanInterest + income === 0
+    ? `<p class="sub">${month}월엔 수수료와 세금을 내지 않았어요</p>`
+    : `<div class="costs">${cost('수수료와 환전 비용', l.fees)}${cost('세금', l.taxes)}${l.loanInterest ? cost('빚투 이자', l.loanInterest) : ''}${income ? cost('받은 배당과 이자 (세금 떼기 전)', income) : ''}</div>`;
+
+  const next = s.phase === 'finished' ? '최종 결과 보기' : month === 12 ? `${year}년 결산 보기` : `${month + 1}월 시작하기`;
+  return `<div class="result-body">
+<p class="sub">${year}년 ${month}월이 끝났어요</p>
+<h2 id="modal-title" class="result-title">${title}</h2>
+<p class="sub">총자산이 ${money(end)}이 됐어요 (${pct(prev > 0 ? gain / prev : 0)})</p>
+${bad.length ? `<ul class="notices bad">${bad.map(item).join('')}</ul>` : ''}
+${movs ? `<ul class="movers">${movs}</ul>` : ''}
+${rewards ? `<div class="graybox">${rewards}</div>` : ''}
+${rest.length ? `<ul class="notices">${rest.map(item).join('')}</ul>` : ''}
+${costs}
+</div>
+<button type="button" class="btn-big" data-action="close">${next}</button>`;
+}
+
+/** 신문 전체 기사와 소문 */
+function newsArticle(c: Ctx): string {
+  const r = lastResult(c);
+  const m = c.s.monthIndex;
+  if (!r) {
+    return `${head('모의경제신문')}<article class="article"><p class="sub">2025년 1월 창간호</p><h3>1,000만 원 들고 2025년 1월로</h3>
+<p>2026년 12월 중순까지는 실제 시세고, 그 뒤는 게임이 만든 가격이에요. 투자에서 주식을 사고, 홈의 넘어가기 버튼을 누르면 한 달이 지나요.</p>
+<ul class="article-items"><li>2035년 12월에 최종 결산을 해요</li><li>세금과 수수료도 진짜처럼 나가요</li><li>빚투(돈 빌려서 사기)는 많이 벌고 많이 잃어요</li></ul></article>`;
+  }
+  const { year, month } = toYearMonth(m - 1);
+  const rumors: { r: Rumor; early: boolean }[] = r.rumors.map((x) => ({ r: x, early: false }));
+  if (skillLevel(c.s, 'rumor_early') > 0 && c.s.phase !== 'finished') {
+    for (const x of c.sim.get(m).rumors) rumors.push({ r: x, early: true });
+  }
+  const rumorBox = rumors.slice(0, 3).map(({ r: x, early }, i) => {
+    const h = rumorHint(c.s, x, i);
+    const hint = h ? `감: ${h.looksTrue ? '진짜 같아요' : '찌라시(헛소문) 같아요'} (맞을 확률 약 ${Math.round(h.accuracy * 100)}%)` : '진짜일 수도, 헛소문일 수도 있어요';
+    return `<li class="rumor"><b>${early ? '미리 들은 소문' : '소문'}</b><span>${esc(x.text)}</span><small class="sub">${hint}</small></li>`;
+  }).join('');
+  return `${head('모의경제신문')}<article class="article">
+<p class="sub">${year}년 ${month}월 마감호, ${m - 1 <= LAST_REAL_MONTH_INDEX ? '실제 기록 요약' : '가상 세계 뉴스'}${r.news.big ? ' <span class="tag-bad">큰 뉴스</span>' : ''}</p>
+<h3>${esc(r.news.headline)}</h3><p>${esc(r.news.lead)}</p>
+${r.news.items.length ? `<ul class="article-items">${r.news.items.slice(0, 3).map((it) => `<li><span class="sub">${esc(it.tag)}</span>${esc(it.title)}</li>`).join('')}</ul>` : ''}
+${rumorBox ? `<ul class="rumors">${rumorBox}</ul>` : ''}
+</article>`;
+}
+
 const NOTICE_KIND: Record<string, string> = {
   fill: '체결', cancel: '취소', dividend: '배당', interest: '이자', loan: '대출', margin_call: '담보 부족',
   forced_sale: '반대매매', split: '분할', delist: '상장폐지', default: '부도', ipo: '공모주', tax: '세금', bonus: '스킬', title: '칭호',
@@ -28,23 +125,10 @@ const NOTICE_KIND: Record<string, string> = {
 function body(c: Ctx, ui: UiState, m: Modal): string {
   const s = c.s;
   switch (m.kind) {
-    case 'month': {
-      const l = m.log;
-      const h = s.assetHistory;
-      const end = h[l.monthIndex] ?? 0;
-      const prev = l.monthIndex > 0 ? h[l.monthIndex - 1] ?? 0 : 10_000_000;
-      const gain = end - prev;
-      const bad = new Set(['margin_call', 'forced_sale', 'delist', 'default', 'cancel']);
-      const notices = l.notices.map((n) => `<div class="notice${bad.has(n.kind) ? ' bad' : ''}"><span class="k">${NOTICE_KIND[n.kind] ?? ''}</span><span>${esc(n.text)}</span></div>`).join('');
-      return `${head(`${formatYearMonth(l.monthIndex)} 결과`)}
-<div class="disp num ${updown(gain)}" style="font-size:34px">${gain >= 0 ? '+' : ''}${money(gain)} <span style="font-size:18px">(${pct(prev > 0 ? gain / prev : 0)})</span></div>
-<div class="kv"><span>달 끝 총자산</span><span class="num">${money(end)}</span></div>
-${m.levelUp > 0 ? `<div class="ok">레벨 업! Lv.${s.level}</div>` : ''}
-${titlesLine(m.newTitles)}
-${notices ? `<div>${notices}</div>` : '<span class="muted">이번 달은 계좌에 특별한 일이 없었음</span>'}
-<div class="inset" style="display:flex;flex-direction:column;gap:4px"><div class="kv"><span>수수료·환전 비용</span><span class="num">${won(l.fees)}</span></div><div class="kv"><span>세금</span><span class="num">${won(l.taxes)}</span></div>${l.loanInterest ? `<div class="kv"><span>빚투 이자</span><span class="num">${won(l.loanInterest)}</span></div>` : ''}</div>
-<button type="button" class="btn-solid" data-action="close">확인</button>`;
-    }
+    case 'month':
+      return monthResult(c, m);
+    case 'news':
+      return newsArticle(c);
     case 'year': {
       const r = m.report;
       const g = r.capitalGainsTax;
@@ -122,11 +206,11 @@ ${msg(ui)}<button type="button" class="btn-solid" data-action="ipo-sub" data-arg
 
 const msg = (ui: UiState) => (ui.msg ? `<div class="${ui.msg.ok ? 'ok' : 'err'}" role="status">${esc(ui.msg.text)}</div>` : '');
 
-export function modalHtml(c: Ctx, ui: UiState): string {
+export function modalHtml(c: Ctx, ui: UiState, enter = false): string {
   const m = ui.modals[0];
   if (!m) return '';
-  const wide = m.kind === 'year' || m.kind === 'final';
-  return `<div class="modal-back" data-action="${m.kind === 'final' && c.s.phase === 'finished' ? '' : 'backdrop'}"><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${body(c, ui, m)}</div></div>`;
+  const size = m.kind === 'year' || m.kind === 'final' ? ' wide' : m.kind === 'month' ? ' result' : '';
+  return `<div class="modal-back" data-action="${m.kind === 'final' && c.s.phase === 'finished' ? '' : 'backdrop'}"><div class="modal${size}${enter ? ' enter' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${body(c, ui, m)}</div></div>`;
 }
 
 function uploadNote(u: UiState['upload']): string {

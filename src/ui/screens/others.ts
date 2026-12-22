@@ -1,6 +1,6 @@
 // 스킬트리, 프로필(칭호 도감)
 
-import { levelName, TIER_NAMES, TITLE_DEFS, THRESHOLDS, type Tier } from '../../core/progress';
+import { levelName, TIER_NAMES, TITLE_DEFS, THRESHOLDS, type Tier, levelProgress } from '../../core/progress';
 import { BRANCH_NAMES, canLearn, SKILL_DEFS, skillLevel, type Branch } from '../../core/skills';
 import type { CloudStatus } from '../../net/sync';
 import { summary, type Ctx } from '../data';
@@ -28,6 +28,12 @@ export function skillsScreen(c: Ctx): string {
 
 const TIERS: Tier[] = ['common', 'rare', 'hero', 'legend', 'myth'];
 
+/** 경험치 막대 (다음 레벨까지) */
+function xpBar(xp: number, level: number): string {
+  const p = Math.round(levelProgress(xp, level) * 100);
+  return `<div class="xp"><div class="bar" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div style="width:${p}%"></div></div><span class="sub num">${p}%</span></div>`;
+}
+
 export function profileScreen(c: Ctx, acct: { email: string; cloud: CloudStatus }): string {
   const s = c.s;
   const sm = summary(c);
@@ -46,7 +52,7 @@ export function profileScreen(c: Ctx, acct: { email: string; cloud: CloudStatus 
   return `<div class="row">
 <section class="card hero" style="flex:1 1 360px;flex-direction:row;align-items:center;gap:18px;flex-wrap:wrap">${avatar(s.profile.color, s.profile.nickname, 84)}
 <div style="display:flex;flex-direction:column;gap:6px;min-width:0">${titleBadge(s.featuredTitle)}<div style="font-size:24px;font-weight:700">${esc(s.profile.nickname)} <span class="muted num" style="font-size:16px">#${esc(s.profile.tag)}</span></div>
-<span class="lvname" style="color:var(--gold)">Lv.${s.level} ${esc(levelName(s.level))}</span></div></section>
+<span class="lvname">Lv.${s.level} ${esc(levelName(s.level))}</span>${xpBar(s.xp, s.level)}</div></section>
 <section class="card" style="flex:1 1 320px"><h2>이번 판</h2>
 <div class="kv"><span>총자산</span><span class="num">${money(sm.net)}</span></div>
 <div class="kv"><span>수익률</span><span class="num ${sm.totalRate >= 0 ? 'up' : 'down'}">${pct(sm.totalRate)}</span></div>

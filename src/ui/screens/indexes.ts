@@ -42,7 +42,7 @@ export function indexScreen(c: Ctx): string {
     const last = closes.at(-1) ?? 0;
     const prev = closes.length >= 2 ? closes.at(-2)! : (r.indices[id][0]?.o ?? last);
     const ch = prev ? last / prev - 1 : 0;
-    return `<section class="card"><span class="muted">${INDEX_NAMES[id]}</span><span class="v disp num">${num(last, 2)}</span><span class="num ${updown(ch)}">지난달 ${pct(ch)}</span>${lineChart(closes, { w: 240, h: 60, label: `${INDEX_NAMES[id]} 최근 1년`, stroke: 2, fill: false, dot: false })}</section>`;
+    return `<section class="card"><span class="muted">${INDEX_NAMES[id]}</span><span class="v disp num">${num(last, 2)}</span><span class="num ${updown(ch)}">지난달 ${pct(ch)}</span>${lineChart(closes, { w: 240, h: 60, label: `${INDEX_NAMES[id]} 최근 1년`, stroke: 2, dot: false })}</section>`;
   }).join('');
 
   const delta = (a: number, b: number | undefined, d = 2) => (b === undefined ? '' : `<span class="num ${updown(a - b)}" style="font-size:13px">지난달보다 ${a - b >= 0 ? '+' : ''}${num(a - b, d)}</span>`);
@@ -54,7 +54,7 @@ export function indexScreen(c: Ctx): string {
   return `<div class="row">
 <section class="card hero" style="flex:1 1 420px;align-items:center;text-align:center"><h2>AI 지수</h2>${gauge(mac.aiIndex, 'big', `AI 지수 ${Math.round(mac.aiIndex)}`)}
 <span class="muted" style="font-size:13px">AI에 돈과 관심이 얼마나 몰렸는지 0~100 (게임이 계산한 값). 오르기 시작할 때 타면 크게 벌고, 너무 높으면 과열이라 조정이 올 수 있음. 과열선은 판마다 다름 (85~95 사이)</span>
-${lineChart(ai, { h: 120, label: 'AI 지수 최근 12달', fill: true })}</section>
+${lineChart(ai, { h: 120, label: 'AI 지수 최근 12달' })}</section>
 <div class="side">${meetHtml}${lastRates ? `<section class="card"><h2>지난달 금리 결정</h2>${lastRates}</section>` : ''}</div></div>
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="font-size:18px">시장 지표</h2><span class="badge">${real ? '실제 기록' : '가상 세계'}</span>${real ? '<span class="muted" style="font-size:13px">공포·탐욕 지수와 AI 지수는 실제 기록 구간에도 게임이 계산한 값</span>' : ''}</div>
 <div class="idx-grid">${idxCards}

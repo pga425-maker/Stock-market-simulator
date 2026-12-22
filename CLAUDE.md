@@ -5,8 +5,8 @@
 ## 먼저 읽을 파일
 - docs/PROMPT_STEP1.md : 1단계 작업 지시 (게임 본체)
 - docs/PROMPT_STEP2.md : 2단계 작업 지시 (순위표, 친구 프로필, 관리자 모드, App Check). 1단계가 끝나고 강민이 시킬 때만 한다
-- docs/DESIGN_GUIDE.md : 디자인 규칙
-- docs/design/*.dc.html : 화면 시안 13개 (보고 따라 만들 참고 자료, 게임 코드로 쓰지 않는다)
+- docs/DESIGN_GUIDE.md : 디자인 규칙 (2026-12-22부터 흰 바탕의 간편 투자 앱 느낌)
+- docs/design-old/ : 남색·금색 시절의 옛 시안. 무효라서 따라 만들지 않는다
 - docs/FIREBASE_CONFIG.js : Firebase 웹 설정
 
 ## 늘 지킬 것

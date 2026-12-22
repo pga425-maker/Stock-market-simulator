@@ -24,18 +24,18 @@ export interface SkillDef {
 }
 
 export const SKILL_DEFS: SkillDef[] = [
-  { id: 'profit_boost', branch: 'profit', name: '수익 감각', max: 5, desc: '이익 보고 팔 때 이익의 2%를 더 받음 (최대 +10%)' },
-  { id: 'golden_hand_plus', branch: 'profit', name: '황금손 한 번 더', max: 1, desc: '황금손을 1년에 2번 쓸 수 있음', needs: 'profit_boost' },
+  { id: 'profit_boost', branch: 'profit', name: '수익 감각', max: 5, desc: '이익을 보고 팔면 이익의 2%를 더 받아요 (최대 +10%)' },
+  { id: 'golden_hand_plus', branch: 'profit', name: '황금손 한 번 더', max: 1, desc: '황금손을 1년에 2번 쓸 수 있어요', needs: 'profit_boost' },
 
-  { id: 'rumor_early', branch: 'info', name: '귀가 밝음', max: 1, desc: '다음 달 소문을 한 달 먼저 봄' },
-  { id: 'rumor_sense', branch: 'info', name: '찌라시 감별', max: 4, desc: '소문이 맞을지 감으로 알려 줌. 찍을수록 잘 맞지만 100%는 아님', needs: 'rumor_early' },
+  { id: 'rumor_early', branch: 'info', name: '귀가 밝음', max: 1, desc: '다음 달 소문을 한 달 먼저 봐요' },
+  { id: 'rumor_sense', branch: 'info', name: '찌라시 감별', max: 4, desc: '소문이 맞을지 감으로 알려 줘요. 올릴수록 잘 맞지만 100%는 아니에요', needs: 'rumor_early' },
 
-  { id: 'fee_cut', branch: 'cost', name: '수수료 할인', max: 3, desc: '매매 수수료 15%씩 할인' },
-  { id: 'fx_cut', branch: 'cost', name: '환전 우대', max: 3, desc: '환전 비용 20%씩 할인' },
-  { id: 'ipo_bonus', branch: 'cost', name: '청약 고수', max: 3, desc: '공모주 배정 25%씩 늘어남' },
-  { id: 'loan_cut', branch: 'cost', name: '대출 금리 협상', max: 3, desc: '빚투 이자 10%씩 할인' },
+  { id: 'fee_cut', branch: 'cost', name: '수수료 할인', max: 3, desc: '사고팔 때 내는 수수료를 15%씩 깎아 줘요' },
+  { id: 'fx_cut', branch: 'cost', name: '환전 우대', max: 3, desc: '환전 비용을 20%씩 깎아 줘요' },
+  { id: 'ipo_bonus', branch: 'cost', name: '청약 고수', max: 3, desc: '공모주를 25%씩 더 받아요' },
+  { id: 'loan_cut', branch: 'cost', name: '대출 금리 협상', max: 3, desc: '빚투 이자를 10%씩 깎아 줘요' },
 
-  { id: 'crash_guard', branch: 'risk', name: '급락 방패', max: 3, desc: '한 달에 주식·코인이 10% 넘게 떨어지면 넘는 손실의 10%씩 돌려받음' },
+  { id: 'crash_guard', branch: 'risk', name: '급락 방패', max: 3, desc: '한 달에 주식·코인이 10% 넘게 떨어지면, 10%를 넘은 손실의 10%씩 돌려받아요' },
 ];
 
 export const skillDef = (id: string): SkillDef | undefined => SKILL_DEFS.find((s) => s.id === id);
@@ -44,10 +44,10 @@ export const skillLevel = (s: GameState, id: string): number => s.skills[id] ?? 
 
 export function canLearn(s: GameState, id: string): { ok: true } | { ok: false; reason: string } {
   const d = skillDef(id);
-  if (!d) return { ok: false, reason: '없는 스킬' };
-  if (s.skillPoints < 1) return { ok: false, reason: '스킬 포인트가 없음' };
-  if (skillLevel(s, id) >= d.max) return { ok: false, reason: '이미 끝까지 찍음' };
-  if (d.needs && skillLevel(s, d.needs) < 1) return { ok: false, reason: `${skillDef(d.needs)?.name ?? d.needs}을(를) 먼저 찍어야 함` };
+  if (!d) return { ok: false, reason: '없는 스킬이에요' };
+  if (s.skillPoints < 1) return { ok: false, reason: '스킬 포인트가 없어요' };
+  if (skillLevel(s, id) >= d.max) return { ok: false, reason: '이미 다 올렸어요' };
+  if (d.needs && skillLevel(s, d.needs) < 1) return { ok: false, reason: `먼저 ‘${skillDef(d.needs)?.name ?? d.needs}’ 스킬을 올려 주세요` };
   return { ok: true };
 }
 
