@@ -130,10 +130,10 @@ export function modalHtml(c: Ctx, ui: UiState): string {
 }
 
 function uploadNote(u: UiState['upload']): string {
-  if (u === 'sending') return '결산 기록을 올리는 중… (순위표는 다음 업데이트에서 열림)';
-  if (u === 'sent') return '결산 기록을 올렸어요 (순위표는 다음 업데이트에서 열림)';
+  if (u === 'sending') return '결산 기록을 순위표에 올리는 중…';
+  if (u === 'sent') return '결산 기록을 올렸어요. 순위 메뉴에서 볼 수 있어요';
   if (u === 'waiting') return '지금은 기록을 못 올려서 기기에 보관함. 다음에 게임을 열면 자동으로 다시 올림';
-  return '기록은 판이 끝나면 자동으로 올라감 (순위표는 다음 업데이트에서 열림)';
+  return '기록은 판이 끝나면 자동으로 순위표에 올라감';
 }
 
 /** 새 칭호 이름 (창 바깥에서도 씀) */

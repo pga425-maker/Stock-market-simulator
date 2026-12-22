@@ -15,6 +15,7 @@ import type { Account } from '../net/account';
 import {
   checkAdmin, claimAdmin, deleteRecord, doneCommand, leaveAdmin, loadAdminData, myCommands, resetPlayer, sendCommand, setBan,
 } from '../net/admin';
+import { clearRankingCache, loadRanking, type RankBy } from '../net/ranking';
 import { buildRecord, newRecordId } from '../net/record';
 import type { CloudStatus, SaveSync } from '../net/sync';
 import { flushQueue, pendingCount, pendingIds, queueRecord, type FlushResult } from '../net/upload';
@@ -25,7 +26,8 @@ import { header, tabbar, type Route } from './parts';
 import { mainScreen } from './screens/main';
 import { indexScreen } from './screens/indexes';
 import { adminEntry, adminScreen, type AdminView } from './screens/admin';
-import { cloudText, profileScreen, rankingScreen, skillsScreen } from './screens/others';
+import { cloudText, profileScreen, skillsScreen } from './screens/others';
+import { rankingScreen, type RankView } from './screens/ranking';
 import { parseQty, parseWon, quickQty, tradeScreen } from './screens/trade';
 import { newUi, type UiState } from './types';
 
@@ -45,6 +47,7 @@ export class App {
   private pulling = false;
   private admin = false;
   private adm: AdminView = { data: null, loading: false, error: '', inputs: {} };
+  private rank: RankView = { by: 'assets', list: null, error: false };
 
   constructor(
     private root: HTMLElement,
@@ -126,7 +129,10 @@ export class App {
   private afterFlush(r: FlushResult, mine: boolean): void {
     const id = this.s.recordId;
     if (id) this.ui.upload = pendingIds().includes(id) ? 'waiting' : 'sent';
-    if (r.sent > 0) this.toast('결산 기록을 올렸어요');
+    if (r.sent > 0) {
+      clearRankingCache();
+      this.toast('결산 기록을 올렸어요');
+    }
     else if (mine && r.left > 0) this.toast('지금은 기록을 못 올려서 기기에 보관함. 다음에 자동으로 다시 올림');
     this.render();
   }
@@ -149,7 +155,7 @@ export class App {
       case 'trade': body = tradeScreen(c, this.ui); break;
       case 'index': body = indexScreen(c); break;
       case 'skills': body = skillsScreen(c); break;
-      case 'ranking': body = rankingScreen(); break;
+      case 'ranking': body = rankingScreen(this.rank, this.account.uid); break;
       case 'profile': body = profileScreen(c, { email: this.account.email, cloud: this.sync.status }) + adminEntry(this.admin, this.adm.inputs['adm-code'] ?? ''); break;
       case 'admin': body = this.admin ? adminScreen(this.adm) : adminEntry(false, ''); break;
     }
@@ -164,6 +170,22 @@ export class App {
     } else if (this.ui.modals.length) {
       this.root.querySelector<HTMLElement>('.modal input, .modal button')?.focus();
     }
+  }
+
+  /** 순위표 읽기. 탭을 바꾸거나 다시 열 때마다 부르고, 잠깐은 캐시가 대신한다 */
+  private async openRanking(by: RankBy): Promise<void> {
+    const same = this.rank.by === by;
+    this.rank = { by, list: same ? this.rank.list : null, error: false };
+    let next: RankView;
+    try {
+      next = { by, list: await loadRanking(by), error: false };
+    } catch {
+      next = { by, list: null, error: true };
+    }
+    // 읽는 동안 다른 탭을 눌렀으면 버린다
+    if (this.rank.by !== by) return;
+    this.rank = next;
+    if (this.ui.route === 'ranking') this.render();
   }
 
   toast(text: string): void {
@@ -261,6 +283,13 @@ export class App {
         ui.phoneDetail = false;
         ui.msg = null;
         window.scrollTo(0, 0);
+        if (ui.route === 'ranking') void this.openRanking(this.rank.by);
+        break;
+      case 'rank-by':
+        void this.openRanking(arg === 'donated' ? 'donated' : 'assets');
+        break;
+      case 'rank-reload':
+        void this.openRanking(this.rank.by);
         break;
       case 'tab':
         ui.tab = arg as TradeTab;
@@ -585,6 +614,7 @@ export class App {
       case 'adm-delrec':
         if (!window.confirm('이 결산 기록을 지울까요? 되돌릴 수 없어요')) return;
         await run(() => deleteRecord(arg), '기록을 지웠어요');
+        clearRankingCache();
         return;
     }
   }

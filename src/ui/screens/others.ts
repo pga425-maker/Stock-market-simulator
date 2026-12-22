@@ -1,4 +1,4 @@
-// 스킬트리, 프로필(칭호 도감), 순위표 안내
+// 스킬트리, 프로필(칭호 도감)
 
 import { levelName, TIER_NAMES, TITLE_DEFS, THRESHOLDS, type Tier } from '../../core/progress';
 import { BRANCH_NAMES, canLearn, SKILL_DEFS, skillLevel, type Branch } from '../../core/skills';
@@ -59,12 +59,6 @@ export function profileScreen(c: Ctx, acct: { email: string; cloud: CloudStatus 
 <div class="kv"><span>저장</span><span id="cloud-status">${cloudText(acct.cloud)}</span></div>
 <span class="muted" style="font-size:12px">이메일은 나만 보여요. 다른 기기에서 같은 계정으로 로그인하면 이어서 할 수 있어요</span>
 <div><button type="button" class="btn-line" data-action="logout">로그아웃</button></div></section>`;
-}
-
-export function rankingScreen(): string {
-  return `<section class="card hero" style="align-items:flex-start"><h2>순위표</h2>
-<p style="margin:0;color:var(--text-2)">판이 끝나면 기록이 자동으로 올라감. 친구들 기록과 비교하는 순위표는 다음 업데이트에서 열림.</p>
-<span class="muted" style="font-size:13px">올라가는 것: 닉네임, 번호, 프로필 색, 칭호, 최종 자산, 수익률, 기부 총액, 시드 번호, 계정 번호(이메일 아님). 로그인 이메일은 순위표에 안 나옴. 무한 모드 기록은 올라가지 않음</span></section>`;
 }
 
 export function cloudText(st: CloudStatus): string {
