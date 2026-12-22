@@ -65,7 +65,7 @@ export function profileScreen(c: Ctx, acct: { email: string; cloud: CloudStatus 
 <div class="kv"><span>로그인</span><span style="overflow-wrap:anywhere;text-align:right">${esc(acct.email)}</span></div>
 <div class="kv"><span>저장</span><span id="cloud-status">${cloudText(acct.cloud)}</span></div>
 <span class="muted" style="font-size:12px">이메일은 나만 보여요. 다른 기기에서 같은 계정으로 로그인하면 이어서 할 수 있어요</span>
-<div><button type="button" class="btn-line" data-action="logout">로그아웃</button></div></section>`;
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-soft" data-action="pw-open">비밀번호 바꾸기</button><button type="button" class="btn-line" data-action="logout">로그아웃</button></div></section>`;
 }
 
 export function cloudText(st: CloudStatus): string {

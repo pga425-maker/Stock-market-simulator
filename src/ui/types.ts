@@ -15,6 +15,7 @@ export type Modal =
   | { kind: 'loan' }
   | { kind: 'ipo'; assetId: string }
   | { kind: 'newgame' }
+  | { kind: 'password' }
   | { kind: 'help' };
 
 export interface UiState {
@@ -37,6 +38,8 @@ export interface UiState {
   msg: { ok: boolean; text: string } | null;
   modals: Modal[];
   toast: string | null;
+  /** 비밀번호 바꾸기 창에 넣은 값. 창을 닫으면 지운다 */
+  pw: { cur: string; next: string; next2: string; busy: boolean };
   /** 최종 결산 기록 올리기 상태 */
   upload: 'sending' | 'sent' | 'waiting' | null;
 }
@@ -44,6 +47,6 @@ export interface UiState {
 export function newUi(): UiState {
   return {
     route: 'main', tab: 'kr', sector: '전체', search: '', sel: null, phoneDetail: false, assetOpen: false,
-    side: 'buy', mode: 'now', qty: '', limit: '', lev: 1, amount: '', msg: null, modals: [], toast: null, upload: null,
+    side: 'buy', mode: 'now', qty: '', limit: '', lev: 1, amount: '', msg: null, modals: [], toast: null, upload: null, pw: { cur: '', next: '', next2: '', busy: false },
   };
 }

@@ -14,7 +14,7 @@ import { modalHtml, movers } from '../src/ui/modals';
 import { mainScreen } from '../src/ui/screens/main';
 import { newUi, type Modal } from '../src/ui/types';
 import { loadRealData } from './helpers/realData';
-import { authErrorText, isSchoolEmail } from '../src/net/account';
+import { authErrorText, isSchoolEmail, passwordChangeErrorText } from '../src/net/account';
 
 const coin = { kind: 'coin' } as AssetDef;
 const stock = { kind: 'kr_stock' } as AssetDef;
@@ -159,5 +159,10 @@ describe('로그인 오류 안내', () => {
     for (const code of ['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found']) {
       expect(authErrorText({ code })).toBe('이메일이나 비밀번호가 틀렸어요');
     }
+  });
+
+  it('비밀번호를 바꿀 때 틀리면 지금 비밀번호가 틀렸다고 한다', () => {
+    expect(passwordChangeErrorText({ code: 'auth/invalid-credential' })).toBe('지금 비밀번호가 틀렸어요');
+    expect(passwordChangeErrorText({ code: 'auth/too-many-requests' })).toContain('너무 여러 번');
   });
 });

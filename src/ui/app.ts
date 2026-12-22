@@ -11,7 +11,7 @@ import {
 import { openIpoOffers } from '../core/turn';
 import type { MarketSim } from '../engine/market';
 import { crashSpans } from '../engine/scenario';
-import type { Account } from '../net/account';
+import { changePassword, PASSWORD_MIN, passwordChangeErrorText, type Account } from '../net/account';
 import {
   checkAdmin, claimAdmin, deleteRecord, doneCommand, leaveAdmin, loadAdminData, myCommands, resetPlayer, sendCommand, setBan,
 } from '../net/admin';
@@ -69,6 +69,10 @@ export class App {
     root.onpointerup = null;
     root.onkeydown = (e) => {
       if (e.key === 'Escape' && this.ui.modals.length) this.closeModal();
+      else if (e.key === 'Enter' && (e.target as HTMLElement).dataset.pw) {
+        e.preventDefault();
+        void this.submitPassword();
+      }
     };
     if (s.phase === 'finished') this.ui.modals.push({ kind: 'final' });
     if (s.recordId) this.ui.upload = pendingIds().includes(s.recordId) ? 'waiting' : 'sent';
@@ -261,11 +265,41 @@ export class App {
     this.ui.modals.shift();
     this.ui.amount = '';
     this.ui.msg = null;
+    this.ui.pw = { cur: '', next: '', next2: '', busy: false };
     if (!this.ui.modals.length && this.s.phase === 'finished') this.ui.modals.push({ kind: 'final' });
     this.render();
   }
 
-  private openModal(kind: 'donate' | 'deposit' | 'loan' | 'newgame'): void {
+  private async submitPassword(): Promise<void> {
+    const ui = this.ui;
+    const pw = ui.pw;
+    if (pw.busy || ui.modals[0]?.kind !== 'password') return;
+    const problem = !pw.cur ? '지금 비밀번호를 넣어 주세요'
+      : pw.next.length < PASSWORD_MIN ? `새 비밀번호는 ${PASSWORD_MIN}자 이상으로 해 주세요`
+        : pw.next !== pw.next2 ? '새 비밀번호 두 개가 달라요'
+          : pw.next === pw.cur ? '지금 비밀번호와 다른 것으로 해 주세요' : '';
+    if (problem) {
+      ui.msg = { ok: false, text: problem };
+      this.render();
+      return;
+    }
+    pw.busy = true;
+    ui.msg = null;
+    this.render();
+    try {
+      await changePassword(this.account.email, pw.cur, pw.next);
+      // 그사이 창을 닫았어도 바뀐 것은 알려 준다
+      if (ui.pw === pw && ui.modals[0]?.kind === 'password') this.closeModal();
+      this.toast('비밀번호를 바꿨어요');
+    } catch (e) {
+      pw.busy = false;
+      if (ui.pw === pw && ui.modals[0]?.kind === 'password') ui.msg = { ok: false, text: passwordChangeErrorText(e) };
+      else this.toast('비밀번호를 바꾸지 못했어요');
+    }
+    this.render();
+  }
+
+  private openModal(kind: 'donate' | 'deposit' | 'loan' | 'newgame' | 'password'): void {
     this.ui.amount = '';
     this.ui.msg = null;
     this.ui.modals.unshift({ kind });
@@ -277,6 +311,11 @@ export class App {
     const t = e.target as HTMLInputElement;
     if (t.id.startsWith('adm-')) {
       this.adm.inputs[t.id] = t.value;
+      return;
+    }
+    // 비밀번호 칸은 값만 담고 다시 그리지 않는다 (비밀번호 저장 도우미가 헷갈리지 않게)
+    if (t.dataset.pw) {
+      this.ui.pw[t.dataset.pw as 'cur' | 'next' | 'next2'] = t.value;
       return;
     }
     const k = t.dataset.input;
@@ -399,6 +438,9 @@ export class App {
       case 'loan-open':
         this.openModal('loan');
         return;
+      case 'pw-open':
+        this.openModal('password');
+        return;
       case 'newgame-open':
         this.openModal('newgame');
         return;
@@ -487,6 +529,9 @@ export class App {
         return;
       case 'logout':
         void this.logout();
+        return;
+      case 'pw-change':
+        void this.submitPassword();
         return;
       case 'admin-claim':
       case 'admin-leave':

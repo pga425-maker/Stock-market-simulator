@@ -51,6 +51,26 @@ export async function signUp(email: string, password: string): Promise<Account> 
   return toAccount(c.user);
 }
 
+/** 지금 비밀번호를 한 번 더 확인하고 새 비밀번호로 바꾼다 (메일이 필요 없다) */
+export async function changePassword(email: string, current: string, next: string): Promise<void> {
+  if (PRACTICE) {
+    if (fakeAccounts.get(fakeKey(email)) !== current) throw fakeError('auth/wrong-password');
+    fakeAccounts.set(fakeKey(email), next);
+    return;
+  }
+  const { auth, EmailAuthProvider, reauthenticateWithCredential, updatePassword } = await firebaseAuth();
+  const user = auth.currentUser;
+  if (!user?.email) throw fakeError('auth/user-token-expired');
+  await withTimeout(reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current)), 20_000);
+  await withTimeout(updatePassword(user, next), 20_000);
+}
+
+/** 비밀번호를 바꾸다 난 오류. 이때 틀릴 수 있는 것은 지금 비밀번호뿐이다 */
+export function passwordChangeErrorText(e: unknown): string {
+  const wrong = ['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password'];
+  return wrong.includes(errCode(e)) ? '지금 비밀번호가 틀렸어요' : authErrorText(e);
+}
+
 export async function sendReset(email: string): Promise<void> {
   if (PRACTICE) throw fakeError('practice/no-mail');
   const { auth, sendPasswordResetEmail } = await firebaseAuth();
@@ -94,6 +114,9 @@ export function authErrorText(e: unknown): string {
     case 'auth/network-request-failed':
     case 'timeout':
       return '인터넷 연결을 확인해 주세요';
+    case 'auth/user-token-expired':
+    case 'auth/requires-recent-login':
+      return '로그아웃했다가 다시 로그인한 뒤에 해 주세요';
     case 'auth/user-disabled':
       return '사용이 막힌 계정이에요';
     case 'auth/operation-not-allowed':

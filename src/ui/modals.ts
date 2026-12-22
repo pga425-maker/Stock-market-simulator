@@ -1,5 +1,6 @@
 // 창: 달 결과, 연말 결산, 최종 결산, 기부, 예금, 빚 갚기, 공모주 청약, 새 판
 
+import { PASSWORD_MIN } from '../net/account';
 import { PRACTICE } from '../practice';
 import { formatYearMonth, LAST_REAL_MONTH_INDEX, toYearMonth } from '../core/calendar';
 import { TAX } from '../core/config';
@@ -196,6 +197,13 @@ ${amountField(ui, '신청 수량 (주)', `최대 ${num(maxQ)}주 신청 가능`)
 <div class="kv"><span>증거금</span><span class="num">${won(Math.ceil(q * o.offerPrice * IPO_DEPOSIT_RATE))}</span></div>
 <div class="seg qbtns"><button type="button" data-action="amount" data-arg="${maxQ}">최대</button></div>
 ${msg(ui)}<button type="button" class="btn-solid" data-action="ipo-sub" data-arg="${esc(o.assetId)}">청약하기</button>`;
+    }
+    case 'password': {
+      const field = (id: 'cur' | 'next' | 'next2', label: string) =>
+        `<label class="field">${label}<input id="pw-${id}" data-pw="${id}" type="password" autocomplete="${id === 'cur' ? 'current-password' : 'new-password'}" value="${esc(ui.pw[id])}"></label>`;
+      return `${head('비밀번호 바꾸기')}${field('cur', '지금 비밀번호')}${field('next', `새 비밀번호 (${PASSWORD_MIN}자 이상)`)}${field('next2', '새 비밀번호 한 번 더')}
+<span class="muted" style="font-size:13px">지금 비밀번호를 잊었으면 로그아웃하고 로그인 화면의 '비밀번호 찾기'를 눌러 주세요</span>
+${msg(ui)}<button type="button" class="btn-solid" data-action="pw-change"${ui.pw.busy ? ' disabled aria-busy="true"' : ''}>${ui.pw.busy ? '바꾸는 중이에요' : '바꾸기'}</button>`;
     }
     case 'newgame':
       return `${head('새 판 시작')}<span style="color:var(--text-2)">지금 판의 저장이 지워지고 처음부터 시작함. 되돌릴 수 없음</span>
