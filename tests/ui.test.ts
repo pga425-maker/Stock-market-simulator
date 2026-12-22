@@ -14,7 +14,7 @@ import { modalHtml, movers } from '../src/ui/modals';
 import { mainScreen } from '../src/ui/screens/main';
 import { newUi, type Modal } from '../src/ui/types';
 import { loadRealData } from './helpers/realData';
-import { isSchoolEmail } from '../src/net/account';
+import { authErrorText, isSchoolEmail } from '../src/net/account';
 
 const coin = { kind: 'coin' } as AssetDef;
 const stock = { kind: 'kr_stock' } as AssetDef;
@@ -149,6 +149,15 @@ describe('가입 이메일', () => {
     for (const no of ['grhs230101@sc.gyo6.net', 'grhs270101@sc.gyo6.net', 'grhs26123@sc.gyo6.net', 'grhs2612345@sc.gyo6.net',
       'abcd261234@sc.gyo6.net', 'grhs261234@gmail.com', 'grhs261234@scxgyo6.net', 'grhs261234@sc.gyo6.net.com', 'xgrhs261234@sc.gyo6.net']) {
       expect(isSchoolEmail(no)).toBe(false);
+    }
+  });
+});
+
+describe('로그인 오류 안내', () => {
+  // 진짜 서버는 비밀번호가 틀리면 auth/invalid-credential 을 준다 (에뮬레이터는 다른 코드를 줌)
+  it('진짜 게임에서 비밀번호가 틀리면 틀렸다고 한다', () => {
+    for (const code of ['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found']) {
+      expect(authErrorText({ code })).toBe('이메일이나 비밀번호가 틀렸어요');
     }
   });
 });

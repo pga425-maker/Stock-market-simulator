@@ -72,11 +72,11 @@ export const isSchoolEmail = (v: string) => /^grhs(24|25|26)\d{4}@sc\.gyo6\.net$
 export function authErrorText(e: unknown): string {
   const c = errCode(e);
   switch (c) {
-    case 'auth/invalid-credential':
     case 'practice/no-account':
       return '연습판에는 진짜 계정이 없어요. 가입부터 해 주세요';
     case 'practice/no-mail':
       return '연습판에서는 메일을 보내지 않아요';
+    case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
     case 'auth/invalid-login-credentials':
