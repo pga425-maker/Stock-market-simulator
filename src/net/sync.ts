@@ -4,6 +4,7 @@
 
 import { deleteSave, loadGame, parseSave, saveGame, slotKey, type KeyValueStorage } from '../core/save';
 import type { GameState } from '../core/state';
+import { PRACTICE } from '../practice';
 import { errCode, firestore, withTimeout } from './firebase';
 
 export const SAVES = 'saves';
@@ -29,6 +30,7 @@ export type CloudLoad =
 
 /** 계정에 저장된 판 불러오기 */
 export async function loadCloud(uid: string): Promise<CloudLoad> {
+  if (PRACTICE) return { kind: 'none' };
   try {
     const fs = await withTimeout(firestore(), 20_000);
     const snap = await withTimeout(fs.getDoc(fs.doc(fs.db, SAVES, uid)), 15_000);
@@ -76,6 +78,7 @@ export function forgetLocal(storage: KeyValueStorage | null, uid: string): void 
 
 /** 계정에 있는 판 지우기 (새 판 시작). 실패해도 새 판을 저장하면 덮어써진다 */
 export async function deleteCloud(uid: string): Promise<void> {
+  if (PRACTICE) return;
   try {
     const fs = await withTimeout(firestore(), 20_000);
     await withTimeout(fs.deleteDoc(fs.doc(fs.db, SAVES, uid)), 15_000);
@@ -146,6 +149,10 @@ export class SaveSync {
   }
 
   private push(): Promise<void> {
+    if (PRACTICE) {
+      this.pending = null;
+      return Promise.resolve();
+    }
     this.pushing ??= (async () => {
       const item = this.pending;
       if (!item) return;

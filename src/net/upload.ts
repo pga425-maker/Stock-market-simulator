@@ -1,12 +1,15 @@
 // 최종 결산 기록을 Firebase Firestore(records 컬렉션)에 올린다.
 // 로그인한 계정의 기록만 올린다 (다른 계정으로 바뀌면 그 계정 기록은 기다림)
 
+import { PRACTICE } from '../practice';
 import { errCode, firebaseAuth, firestore, withTimeout } from './firebase';
 import { enqueue, MAX_DENIED, readQueue, writeQueue, type GameRecord, type QueueItem } from './record';
 
 export const RECORDS = 'records';
 
 function storage(): Storage | null {
+  // 연습판은 진짜 게임의 올리기 대기열을 읽지도 쓰지도 않는다
+  if (PRACTICE) return null;
   try {
     return window.localStorage;
   } catch {
@@ -82,6 +85,7 @@ export function flushQueue(): Promise<FlushResult> {
 
 /** 기록을 대기열에 넣고 바로 올려 본다 */
 export function queueRecord(id: string, data: GameRecord): Promise<FlushResult> {
+  if (PRACTICE) return Promise.resolve({ sent: 0, left: 0, offline: false });
   store(enqueue(load(), id, data));
   return flushQueue();
 }

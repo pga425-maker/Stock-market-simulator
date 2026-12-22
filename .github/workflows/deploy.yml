@@ -44,6 +44,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # 연습판: ui-easy 브랜치를 빌드해서 /practice/ 아래에 같이 올린다. 실패해도 진짜 게임은 올라간다
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ui-easy
+          path: practice-src
+      - continue-on-error: true
+        working-directory: practice-src
+        env:
+          VITE_PRACTICE: '1'
+        run: |
+          grep -q "VITE_PRACTICE" vite.config.ts
+          npm ci
+          npm run build
+          cp -r dist ../dist/practice
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

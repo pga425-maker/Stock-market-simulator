@@ -1,7 +1,8 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './style.css';
 import { formatYearMonth } from './core/calendar';
-import { loadGame, browserStorage, deleteSave } from './core/save';
+import { loadGame, browserStorage, deleteSave, MemoryStorage } from './core/save';
+import { PRACTICE } from './practice';
 import { currentAccount, signOutNow, type Account } from './net/account';
 import { doneCommand, isBanned, myCommands } from './net/admin';
 import { deleteCloud, forgetLocal, loadCloud, loadLocal, SaveSync, storeFromCloud } from './net/sync';
@@ -15,7 +16,12 @@ import { mountOnboarding } from './ui/onboarding';
 import { GAME_VERSION } from './version';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
-const storage = browserStorage();
+const storage = PRACTICE ? new MemoryStorage() : browserStorage();
+
+if (PRACTICE) {
+  document.title = '모의주식 연습판';
+  document.body.insertAdjacentHTML('afterbegin', '<div class="practice-bar">연습판이에요. 아무것도 저장되지 않아요</div>');
+}
 
 function splash(text: string, frac: number | null, note = '', buttons = ''): void {
   root.onclick = null;

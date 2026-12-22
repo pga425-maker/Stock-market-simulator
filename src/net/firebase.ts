@@ -2,6 +2,7 @@
 // 같은 앱을 써야 Firestore 요청에 로그인 정보가 붙는다.
 // Firebase 코드는 처음 쓸 때 불러온다 (게임 파일을 처음부터 무겁게 하지 않으려고)
 
+import { PRACTICE } from '../practice';
 import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 
@@ -26,6 +27,8 @@ let fsPromise: Promise<FsMod & { db: Firestore }> | null = null;
 let appPromise: Promise<import('firebase/app').FirebaseApp> | null = null;
 
 function app() {
+  // 새로 만든 저장 코드가 연습판 검사를 빠뜨려도 진짜 데이터에는 닿지 않게 여기서 막는다
+  if (PRACTICE) return Promise.reject(new Error('practice'));
   appPromise ??= import('firebase/app').then(({ initializeApp, getApps, getApp }) => (getApps().length ? getApp() : initializeApp(firebaseConfig)));
   return appPromise;
 }

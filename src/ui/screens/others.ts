@@ -1,5 +1,6 @@
 // 스킬트리, 프로필(칭호 도감)
 
+import { PRACTICE } from '../../practice';
 import { levelName, TIER_NAMES, TITLE_DEFS, THRESHOLDS, type Tier, levelProgress } from '../../core/progress';
 import { BRANCH_NAMES, canLearn, SKILL_DEFS, skillLevel, type Branch } from '../../core/skills';
 import type { CloudStatus } from '../../net/sync';
@@ -68,6 +69,7 @@ export function profileScreen(c: Ctx, acct: { email: string; cloud: CloudStatus 
 }
 
 export function cloudText(st: CloudStatus): string {
+  if (PRACTICE) return '연습판이라 저장하지 않아요';
   switch (st) {
     case 'saved': return '계정에 저장됨';
     case 'saving': return '계정에 올리는 중';

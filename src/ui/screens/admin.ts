@@ -1,5 +1,6 @@
 // 관리자 화면: 계정 목록(돈 넣기·빼기, 판 지우기, 막기), 결산 기록 지우기
 
+import { PRACTICE } from '../../practice';
 import { formatYearMonth } from '../../core/calendar';
 import type { AdminData } from '../../net/admin';
 import { esc, money, pct } from '../format';
@@ -39,6 +40,7 @@ ${v.error ? `<div class="alert">${esc(v.error)}</div>` : ''}</section>`;
 
 /** 프로필 맨 아래 관리자 칸 */
 export function adminEntry(isAdmin: boolean, input: string): string {
+  if (PRACTICE) return '';
   if (isAdmin) return `<section class="card"><h2>관리자</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-soft" data-action="admin-open">관리자 화면 열기</button><button type="button" class="btn-line" data-action="admin-leave">관리자 그만두기</button></div></section>`;
   return `<details class="adm-entry"${input ? ' open' : ''}><summary>관리자</summary><div style="display:flex;gap:8px;margin-top:8px"><input class="input" id="adm-code" type="password" autocomplete="off" placeholder="관리자 코드" value="${esc(input)}" aria-label="관리자 코드"><button type="button" class="btn-soft" data-action="admin-claim">확인</button></div></details>`;
 }

@@ -1,6 +1,7 @@
 // 순위표: records 컬렉션에서 높은 기록부터 읽고, 한 사람당 가장 좋은 기록 하나만 남긴다
 // 기록은 누구나 올릴 수 있는 값이라 모양이 이상한 문서는 버린다
 
+import { PRACTICE } from '../practice';
 import { firestore, withTimeout } from './firebase';
 import { RECORDS } from './upload';
 
@@ -64,6 +65,7 @@ export function clearRankingCache(): void {
 }
 
 export async function loadRanking(by: RankBy): Promise<RankEntry[]> {
+  if (PRACTICE) return [];
   const hit = cache.get(by);
   if (hit && Date.now() - hit.at < RANK_CACHE_MS) return hit.list;
   const fs = await withTimeout(firestore(), 20_000);

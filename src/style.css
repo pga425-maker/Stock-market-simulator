@@ -48,6 +48,9 @@ ul { list-style: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* 연습판 표시 (주소 끝이 /practice/ 일 때만 나옴) */
+.practice-bar { background: var(--ink); color: #fff; text-align: center; font-size: 14px; font-weight: 700; padding: calc(6px + env(safe-area-inset-top)) 12px 6px; }
+
 /* ---------- 버튼 ---------- */
 .btn-big, .btn-gold, .btn-buy, .btn-sell { width: 100%; min-height: 58px; border: 0; border-radius: 16px; font-size: 19px; font-weight: 700; padding: 0 20px; background: var(--brand); color: #fff; }
 .btn-buy { background: var(--up); }

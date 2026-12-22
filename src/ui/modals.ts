@@ -1,5 +1,6 @@
 // 창: 달 결과, 연말 결산, 최종 결산, 기부, 예금, 빚 갚기, 공모주 청약, 새 판
 
+import { PRACTICE } from '../practice';
 import { formatYearMonth, LAST_REAL_MONTH_INDEX, toYearMonth } from '../core/calendar';
 import { TAX } from '../core/config';
 import { levelName, titleDef } from '../core/progress';
@@ -214,6 +215,7 @@ export function modalHtml(c: Ctx, ui: UiState, enter = false): string {
 }
 
 function uploadNote(u: UiState['upload']): string {
+  if (PRACTICE) return '연습판이라 순위표에는 안 올라가요';
   if (u === 'sending') return '결산 기록을 순위표에 올리는 중…';
   if (u === 'sent') return '결산 기록을 올렸어요. 순위 메뉴에서 볼 수 있어요';
   if (u === 'waiting') return '지금은 기록을 못 올려서 기기에 보관함. 다음에 게임을 열면 자동으로 다시 올림';

@@ -1,6 +1,7 @@
 // 계정: 이메일 + 비밀번호 로그인, 가입, 비밀번호 재설정 메일, 로그아웃
 // 이메일은 Firebase 로그인에만 쓴다. Firestore 문서나 다른 사람 화면에는 넣지 않는다
 
+import { PRACTICE } from '../practice';
 import { errCode, firebaseAuth, withTimeout } from './firebase';
 
 export interface Account {
@@ -13,31 +14,51 @@ export const PASSWORD_MIN = 8;
 
 const toAccount = (u: { uid: string; email: string | null }): Account => ({ uid: u.uid, email: u.email ?? '' });
 
+// 연습판의 가짜 계정. 이 창의 메모리에만 있다
+const fakeAccounts = new Map<string, string>();
+const fakeKey = (email: string) => email.trim().toLowerCase();
+const fakeError = (code: string) => Object.assign(new Error(code), { code });
+const fakeAccount = (email: string): Account => ({ uid: `practice-${fakeKey(email)}`, email: fakeKey(email) });
+
 /** 이 브라우저에 로그인돼 있던 계정 (없으면 null) */
 export async function currentAccount(): Promise<Account | null> {
+  if (PRACTICE) return null;
   const { auth } = await withTimeout(firebaseAuth(), 20_000);
   await auth.authStateReady();
   return auth.currentUser ? toAccount(auth.currentUser) : null;
 }
 
 export async function signIn(email: string, password: string): Promise<Account> {
+  if (PRACTICE) {
+    const saved = fakeAccounts.get(fakeKey(email));
+    if (saved === undefined) throw fakeError('practice/no-account');
+    if (saved !== password) throw fakeError('auth/wrong-password');
+    return fakeAccount(email);
+  }
   const { auth, signInWithEmailAndPassword } = await firebaseAuth();
   const c = await withTimeout(signInWithEmailAndPassword(auth, email.trim(), password), 20_000);
   return toAccount(c.user);
 }
 
 export async function signUp(email: string, password: string): Promise<Account> {
+  if (PRACTICE) {
+    if (fakeAccounts.has(fakeKey(email))) throw fakeError('auth/email-already-in-use');
+    fakeAccounts.set(fakeKey(email), password);
+    return fakeAccount(email);
+  }
   const { auth, createUserWithEmailAndPassword } = await firebaseAuth();
   const c = await withTimeout(createUserWithEmailAndPassword(auth, email.trim(), password), 20_000);
   return toAccount(c.user);
 }
 
 export async function sendReset(email: string): Promise<void> {
+  if (PRACTICE) throw fakeError('practice/no-mail');
   const { auth, sendPasswordResetEmail } = await firebaseAuth();
   await withTimeout(sendPasswordResetEmail(auth, email.trim()), 20_000);
 }
 
 export async function signOutNow(): Promise<void> {
+  if (PRACTICE) return;
   const { auth, signOut } = await firebaseAuth();
   await signOut(auth);
 }
@@ -52,6 +73,10 @@ export function authErrorText(e: unknown): string {
   const c = errCode(e);
   switch (c) {
     case 'auth/invalid-credential':
+    case 'practice/no-account':
+      return '연습판에는 진짜 계정이 없어요. 가입부터 해 주세요';
+    case 'practice/no-mail':
+      return '연습판에서는 메일을 보내지 않아요';
     case 'auth/wrong-password':
     case 'auth/user-not-found':
     case 'auth/invalid-login-credentials':
