@@ -15,6 +15,7 @@ import { lastResult, monthChange, summary, type Ctx } from './data';
 import { esc, money, num, pct, price, updown, won } from './format';
 import { ICONS } from './icons';
 import { stockDot, titleBadge } from './parts';
+import { confirmInfo } from './screens/trade';
 import type { Modal, UiState } from './types';
 
 const head = (title: string, closable = true) =>
@@ -205,6 +206,14 @@ ${msg(ui)}<button type="button" class="btn-solid" data-action="ipo-sub" data-arg
 <span class="muted" style="font-size:13px">지금 비밀번호를 잊었으면 로그아웃하고 로그인 화면의 '비밀번호 찾기'를 눌러 주세요</span>
 ${msg(ui)}<button type="button" class="btn-solid" data-action="pw-change"${ui.pw.busy ? ' disabled aria-busy="true"' : ''}>${ui.pw.busy ? '바꾸는 중이에요' : '바꾸기'}</button>`;
     }
+    case 'confirm': {
+      const info = confirmInfo(c, ui);
+      if (!info) return `${head('주문 확인')}<p class="sub">주문 내용을 다시 확인해 주세요</p>`;
+      return `${head(info.title)}<div class="confirm-rows">${info.rows}</div>${msg(ui)}${info.button}<button type="button" class="btn-soft" data-action="close">취소</button>`;
+    }
+    case 'done':
+      return `<div class="result-body done-body"><h2 id="modal-title" class="result-title">${esc(m.title)}</h2>${m.lines.map((l) => `<p class="sub">${esc(l)}</p>`).join('')}</div>
+<button type="button" class="btn-big" data-action="close">확인</button>`;
     case 'newgame':
       return `${head('새 판 시작')}<span style="color:var(--text-2)">지금 판의 저장이 지워지고 처음부터 시작함. 되돌릴 수 없음</span>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-soft" data-action="close">취소</button><button type="button" class="btn-solid" style="background:var(--up)" data-action="newgame">지우고 새로 시작</button></div>`;
@@ -218,7 +227,7 @@ const msg = (ui: UiState) => (ui.msg ? `<div class="${ui.msg.ok ? 'ok' : 'err'}"
 export function modalHtml(c: Ctx, ui: UiState, enter = false): string {
   const m = ui.modals[0];
   if (!m) return '';
-  const size = m.kind === 'year' || m.kind === 'final' ? ' wide' : m.kind === 'month' ? ' result' : '';
+  const size = m.kind === 'year' || m.kind === 'final' ? ' wide' : m.kind === 'month' || m.kind === 'done' ? ' result' : '';
   return `<div class="modal-back" data-action="${m.kind === 'final' && c.s.phase === 'finished' ? '' : 'backdrop'}"><div class="modal${size}${enter ? ' enter' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">${body(c, ui, m)}</div></div>`;
 }
 

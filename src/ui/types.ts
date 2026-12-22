@@ -2,7 +2,7 @@
 
 import type { MonthLog, YearReport } from '../core/state';
 import type { Leverage } from '../core/trade';
-import type { TradeTab } from './data';
+import type { ChartRange, TradeTab } from './data';
 import type { Route } from './parts';
 
 export type Modal =
@@ -16,6 +16,8 @@ export type Modal =
   | { kind: 'ipo'; assetId: string }
   | { kind: 'newgame' }
   | { kind: 'password' }
+  | { kind: 'confirm' }
+  | { kind: 'done'; title: string; lines: string[] }
   | { kind: 'help' };
 
 export interface UiState {
@@ -26,6 +28,13 @@ export interface UiState {
   sel: string | null;
   /** 폰에서 종목 상세를 보는 중 */
   phoneDetail: boolean;
+  /** 사기·팔기 화면을 열었는지 (1100px 미만) */
+  orderOpen: boolean;
+  /** 종목 그래프 기간 */
+  range: ChartRange;
+  /** 숫자판이 지금 넣는 칸, 막 골랐으면 첫 숫자가 새로 씀 */
+  pad: 'qty' | 'limit';
+  padFresh: boolean;
   /** 폰 홈에서 총자산 그래프를 펼쳤는지 */
   assetOpen: boolean;
   side: 'buy' | 'sell';
@@ -46,7 +55,7 @@ export interface UiState {
 
 export function newUi(): UiState {
   return {
-    route: 'main', tab: 'kr', sector: '전체', search: '', sel: null, phoneDetail: false, assetOpen: false,
+    route: 'main', tab: 'kr', sector: '전체', search: '', sel: null, phoneDetail: false, assetOpen: false, orderOpen: false, range: '3m', pad: 'qty', padFresh: false,
     side: 'buy', mode: 'now', qty: '', limit: '', lev: 1, amount: '', msg: null, modals: [], toast: null, upload: null, pw: { cur: '', next: '', next2: '', busy: false },
   };
 }

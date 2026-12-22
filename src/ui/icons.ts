@@ -13,6 +13,8 @@ export const ICONS = {
   warn: svg('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>', 20),
   news: svg('<path d="M5 5h11v14H6a1 1 0 0 1-1-1zM16 9h3v8.5a1.5 1.5 0 0 1-3 0M8 9h5M8 12h5M8 15h3"/>'),
   next: svg('<path d="M9 6l6 6-6 6"/>', 20),
+  back: svg('<path d="M15 5l-7 7 7 7"/>'),
+  swap: svg('<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 16),
 };
 
 /** 칭호 등급 아이콘 (배지 글자색을 따라감) */

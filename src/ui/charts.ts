@@ -25,7 +25,7 @@ ${opts.dot === false ? '' : `<circle cx="${last[0].toFixed(1)}" cy="${last[1].to
 
 /** 하루 단위 캔들 차트. 상한가 날은 진한 빨강에 글자를 붙인다 */
 export function candleChart(bars: Bar[], label: string, w = 700, h = 240): string {
-  if (bars.length === 0) return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" class="chart"><text x="${w / 2}" y="${h / 2}" text-anchor="middle" style="fill:var(--sub)" font-size="16">아직 거래 기록이 없어요</text></svg>`;
+  if (bars.length === 0) return '';
   const lo = Math.min(...bars.map((b) => b.l));
   const hi = Math.max(...bars.map((b) => b.h));
   const span = hi - lo || hi * 0.01 || 1;

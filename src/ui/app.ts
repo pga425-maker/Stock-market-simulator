@@ -6,7 +6,7 @@ import { titleDef } from '../core/progress';
 import { learnSkill } from '../core/skills';
 import { applyAdminMoney, type GameState } from '../core/state';
 import {
-  buy, cancelOrder, depositIn, depositOut, donate, marginEligible, placeOrder, repayLoan, sell, subscribeIpo,
+  buy, cancelOrder, depositIn, depositOut, displayQty, donate, placeOrder, repayLoan, sell, subscribeIpo, unitsOf,
 } from '../core/trade';
 import { openIpoOffers } from '../core/turn';
 import type { MarketSim } from '../engine/market';
@@ -19,8 +19,8 @@ import { clearRankingCache, loadRanking, type RankBy } from '../net/ranking';
 import { buildRecord, newRecordId } from '../net/record';
 import type { CloudStatus, SaveSync } from '../net/sync';
 import { flushQueue, pendingCount, pendingIds, queueRecord, type FlushResult } from '../net/upload';
-import { listAssets, summary, tabOf, viewNow, type Ctx, type TradeTab } from './data';
-import { esc, money } from './format';
+import { listAssets, summary, tabOf, unitName, viewNow, type ChartRange, type Ctx, type TradeTab } from './data';
+import { esc, money, price, qtyText, won } from './format';
 import { modalHtml } from './modals';
 import { header, tabbar, type Route } from './parts';
 import { mainScreen } from './screens/main';
@@ -28,7 +28,7 @@ import { indexScreen } from './screens/indexes';
 import { adminEntry, adminScreen, type AdminView } from './screens/admin';
 import { cloudText, profileScreen, skillsScreen } from './screens/others';
 import { rankingScreen, type RankView } from './screens/ranking';
-import { parseQty, parseWon, quickQty, tradeScreen } from './screens/trade';
+import { isSubPage, listRows, orderState, parseWon, qtyObject, quickQty, tradeScreen, typeKey, type Layout } from './screens/trade';
 import { newUi, type Modal, type UiState } from './types';
 
 export interface AppHooks {
@@ -50,6 +50,8 @@ export class App {
   private rank: RankView = { by: 'assets', list: null, error: false };
   /** 767px 이하면 폰 배치 */
   private media = window.matchMedia('(max-width: 767px)');
+  /** 1099px 이하면 사기·팔기를 따로 연다 */
+  private mediaNarrow = window.matchMedia('(max-width: 1099px)');
   /** 마지막으로 그린 창 (새로 열린 창만 올라오는 움직임을 준다) */
   private shownModal: Modal | null = null;
 
@@ -67,9 +69,17 @@ export class App {
     root.onpointerdown = null;
     root.onpointermove = null;
     root.onpointerup = null;
+    // 누른 버튼이 다시 그려지면 초점이 사라지므로 Esc는 문서 전체에서 받는다
+    document.onkeydown = (e) => {
+      if (e.key !== 'Escape' || !document.getElementById('page')) return;
+      if (this.ui.modals.length) this.closeModal();
+      else if (this.ui.route === 'trade' && this.ui.orderOpen && this.layout !== 'wide') {
+        this.ui.orderOpen = false;
+        this.render();
+      }
+    };
     root.onkeydown = (e) => {
-      if (e.key === 'Escape' && this.ui.modals.length) this.closeModal();
-      else if (e.key === 'Enter' && (e.target as HTMLElement).dataset.pw) {
+      if (e.key === 'Enter' && (e.target as HTMLElement).dataset.pw) {
         e.preventDefault();
         void this.submitPassword();
       }
@@ -87,6 +97,7 @@ export class App {
     this.media.onchange = () => {
       if (document.getElementById('page')) this.render();
     };
+    this.mediaNarrow.onchange = this.media.onchange;
     void this.pullCommands();
     void checkAdmin(account.uid).then((a) => {
       this.admin = a;
@@ -153,6 +164,10 @@ export class App {
     return { s: this.s, sim: this.sim };
   }
 
+  private get layout(): Layout {
+    return this.media.matches ? 'phone' : this.mediaNarrow.matches ? 'narrow' : 'wide';
+  }
+
   // ------------------------------------------------------------------ 그리기
   render(): void {
     const a = document.activeElement as HTMLInputElement | null;
@@ -164,7 +179,7 @@ export class App {
     let body: string;
     switch (r) {
       case 'main': body = mainScreen(c, this.ui, this.media.matches); break;
-      case 'trade': body = tradeScreen(c, this.ui); break;
+      case 'trade': body = tradeScreen(c, this.ui, this.layout); break;
       case 'index': body = indexScreen(c); break;
       case 'skills': body = skillsScreen(c); break;
       case 'ranking': body = rankingScreen(this.rank, this.account.uid); break;
@@ -174,7 +189,14 @@ export class App {
     const modal = this.ui.modals[0] ?? null;
     const opened = modal !== null && modal !== this.shownModal;
     this.shownModal = modal;
-    this.root.innerHTML = `${header(this.s, r)}<main class="page page-${r}" id="page">${body}</main>${tabbar(this.s, r)}${modalHtml(c, this.ui, opened)}${this.ui.toast ? `<div class="toast" role="status">${esc(this.ui.toast)}</div>` : ''}`;
+    const sub = r === 'trade' && isSubPage(this.ui, this.layout);
+    // 옆으로·안에서 밀어 둔 자리는 다시 그려도 그대로
+    const scrolled = new Map(Array.from(this.root.querySelectorAll<HTMLElement>('[data-scroll]'), (e) => [e.dataset.scroll!, [e.scrollLeft, e.scrollTop] as const]));
+    this.root.innerHTML = `${header(this.s, r)}<main class="page page-${r}${sub ? ' page-sub' : ''}" id="page">${body}</main>${sub ? '' : tabbar(this.s, r)}${modalHtml(c, this.ui, opened)}${this.ui.toast ? `<div class="toast" role="status">${esc(this.ui.toast)}</div>` : ''}`;
+    for (const e of this.root.querySelectorAll<HTMLElement>('[data-scroll]')) {
+      const at = scrolled.get(e.dataset.scroll!);
+      if (at) [e.scrollLeft, e.scrollTop] = at;
+    }
     if (opened) this.countUp();
 
     if (focusId) {
@@ -262,6 +284,12 @@ export class App {
   private closeModal(): void {
     const m = this.ui.modals[0];
     if (m?.kind === 'final' && this.s.phase === 'finished') return;
+    // 샀다·팔았다 화면을 닫으면 종목으로 돌아간다
+    if (m?.kind === 'done') {
+      this.ui.orderOpen = false;
+      this.resetOrder();
+      window.scrollTo(0, 0);
+    }
     this.ui.modals.shift();
     this.ui.amount = '';
     this.ui.msg = null;
@@ -320,8 +348,15 @@ export class App {
     }
     const k = t.dataset.input;
     if (!k) return;
-    if (k === 'search') this.ui.search = t.value;
-    else if (k === 'qty') this.ui.qty = t.value;
+    if (k === 'search') {
+      this.ui.search = t.value;
+      // 검색칸은 그대로 두고 목록만 바꾼다 (한글을 치는 중에 글자가 끊기지 않게)
+      const rows = this.root.querySelector('#stock-rows');
+      if (rows) {
+        rows.innerHTML = listRows(this.ctx, this.ui, this.layout === 'phone' ? null : this.ui.sel);
+        return;
+      }
+    } else if (k === 'qty') this.ui.qty = t.value;
     else if (k === 'limit') this.ui.limit = t.value;
     else if (k === 'amount') this.ui.amount = t.value;
     this.ui.msg = null;
@@ -348,6 +383,7 @@ export class App {
       case 'go':
         ui.route = arg as Route;
         ui.phoneDetail = false;
+        ui.orderOpen = false;
         ui.msg = null;
         window.scrollTo(0, 0);
         if (ui.route === 'ranking') void this.openRanking(this.rank.by);
@@ -363,6 +399,7 @@ export class App {
         ui.sector = '전체';
         ui.sel = null;
         ui.phoneDetail = false;
+        ui.orderOpen = false;
         this.resetOrder();
         break;
       case 'sector':
@@ -377,7 +414,8 @@ export class App {
         if (ui.sel !== arg) this.resetOrder();
         ui.sel = arg;
         ui.phoneDetail = true;
-        if (window.matchMedia('(max-width: 767px)').matches) window.scrollTo(0, 0);
+        ui.orderOpen = false;
+        if (this.media.matches) window.scrollTo(0, 0);
         break;
       }
       case 'asset-chart':
@@ -388,22 +426,60 @@ export class App {
         break;
       case 'back-list':
         ui.phoneDetail = false;
+        window.scrollTo(0, 0);
+        break;
+      case 'order-back':
+        ui.orderOpen = false;
+        ui.msg = null;
+        window.scrollTo(0, 0);
+        break;
+      case 'range':
+        ui.range = arg as ChartRange;
         break;
       case 'side':
         ui.side = arg as 'buy' | 'sell';
         ui.qty = '';
         ui.msg = null;
+        ui.pad = 'qty';
+        if (!ui.orderOpen) {
+          ui.orderOpen = true;
+          if (this.layout !== 'wide') window.scrollTo(0, 0);
+        }
         break;
       case 'mode':
         ui.mode = arg as 'now' | 'reserve';
         ui.msg = null;
+        ui.pad = 'qty';
         if (ui.mode === 'reserve' && !ui.limit && ui.sel) ui.limit = String(Math.round(viewNow(this.ctx).priceKRW[ui.sel] ?? 0));
+        break;
+      case 'pad':
+        ui.pad = arg as 'qty' | 'limit';
+        ui.padFresh = arg === 'limit';
+        break;
+      case 'key': {
+        const d = ui.sel ? this.sim.def(ui.sel) : undefined;
+        if (!d) return;
+        const onLimit = ui.mode === 'reserve' && ui.pad === 'limit';
+        const current = onLimit ? ui.limit : ui.qty;
+        // 가격 칸을 막 골랐으면 첫 숫자는 새로 쓴다
+        const base = ui.padFresh && /^\d$/.test(arg) ? '' : current;
+        const next = typeKey(base, arg, onLimit || unitsOf(d) === 1 ? 0 : 8);
+        if (onLimit) ui.limit = next;
+        else ui.qty = next;
+        ui.padFresh = false;
+        ui.msg = null;
+        break;
+      }
+      case 'review':
+        ui.msg = null;
+        ui.modals.unshift({ kind: 'confirm' });
         break;
       case 'lev':
         ui.lev = Number(arg) as 1 | 2 | 3;
         break;
       case 'qfrac':
         if (ui.sel) ui.qty = quickQty(this.ctx, ui, ui.sel, Number(arg));
+        ui.pad = 'qty';
         ui.msg = null;
         break;
       case 'exec':
@@ -551,51 +627,58 @@ export class App {
     this.render();
   }
 
-  private titleToast(ids: string[]): void {
-    if (ids.length) this.toast(`새 칭호: ${ids.map((x) => titleDef(x)?.name ?? x).join(', ')}`);
-  }
-
   private resetOrder(): void {
     this.ui.qty = '';
     this.ui.limit = '';
     this.ui.msg = null;
     this.ui.mode = 'now';
     this.ui.lev = 1;
+    this.ui.side = 'buy';
+    this.ui.pad = 'qty';
+    this.ui.padFresh = false;
   }
 
+  /** 확인 창에서 누름: 주문을 넣고 '샀어요' 화면으로 */
   private exec(): void {
     const ui = this.ui;
     const s = this.s;
     const id = ui.sel;
-    if (!id) return;
-    const d = this.sim.def(id);
-    if (!d) return;
+    const d = id ? this.sim.def(id) : undefined;
+    if (!id || !d || ui.modals[0]?.kind !== 'confirm') return;
     const v = viewNow(this.ctx);
-    const qty = parseQty(d, ui.qty);
-    const lev = marginEligible(d) ? ui.lev : 1;
-    if (ui.mode === 'reserve') {
-      const r = placeOrder(s, v, { assetId: id, side: ui.side, qty, limit: parseWon(ui.limit), leverage: lev });
-      if (!r.ok) ui.msg = { ok: false, text: r.reason };
-      else {
-        ui.msg = { ok: true, text: '예약했어요. 다음 달로 넘어가면 가격이 닿을 때 체결돼요' };
-        ui.qty = '';
-        this.save();
-      }
-      return;
+    const o = orderState(this.ctx, ui, d);
+    if (!o.canGo) return;
+    const fail = (reason: string) => {
+      ui.msg = { ok: false, text: reason };
+    };
+    const done = (title: string, lines: string[]) => {
+      this.save();
+      ui.msg = null;
+      ui.modals[0] = { kind: 'done', title, lines };
+    };
+    const verb = o.side === 'buy' ? '구매' : '판매';
+    const titles = (ids: string[]) => (ids.length ? [`새 칭호를 받았어요: ${ids.map((x) => titleDef(x)?.name ?? x).join(', ')}`] : []);
+    if (o.reserve) {
+      const r = placeOrder(s, v, { assetId: id, side: o.side, qty: o.qty, limit: o.limit, leverage: o.lev });
+      if (!r.ok) return fail(r.reason);
+      return done(`${d.name} ${qtyText(displayQty(d, o.qty), unitName(d))} ${verb}를 예약했어요`, [`${price(o.limit)}에 닿으면 체결돼요. 다음 달로 넘어가면 결과를 알 수 있어요`]);
     }
-    if (ui.side === 'buy') {
-      const r = buy(s, v, id, qty, lev);
-      if (!r.ok) { ui.msg = { ok: false, text: r.reason }; return; }
-      this.titleToast(onAction(s, { kind: 'buy', assetId: id, def: d }));
-      ui.msg = { ok: true, text: `${money(r.amount)}어치 샀어요${lev > 1 ? ` (빚투 ${lev}배)` : ''}` };
-    } else {
-      const r = sell(s, v, id, qty);
-      if (!r.ok) { ui.msg = { ok: false, text: r.reason }; return; }
-      this.titleToast(onAction(s, { kind: 'sell', assetId: id, def: d, gain: r.gain ?? 0, cost: r.cost ?? 0 }));
-      ui.msg = { ok: true, text: `${money(r.amount)}어치 팔았어요. 손익 ${(r.gain ?? 0) >= 0 ? '+' : ''}${money(r.gain ?? 0)}${r.bonus ? `, 수익 감각 +${money(r.bonus)}` : ''}` };
+    if (o.side === 'buy') {
+      const r = buy(s, v, id, o.qty, o.lev);
+      if (!r.ok) return fail(r.reason);
+      const got = onAction(s, { kind: 'buy', assetId: id, def: d });
+      const lines = [`${won(r.amount)}어치예요`];
+      if (o.lev > 1 && o.buy) lines.push(`빚투 ${o.lev}배로 샀어요. 빌린 돈은 ${won(o.buy.loan)}이에요`);
+      return done(`${d.name} ${qtyObject(d, o.qty)} 샀어요`, [...lines, ...titles(got)]);
     }
-    ui.qty = '';
-    this.save();
+    const net = o.sell?.net ?? 0;
+    const r = sell(s, v, id, o.qty);
+    if (!r.ok) return fail(r.reason);
+    const got = onAction(s, { kind: 'sell', assetId: id, def: d, gain: r.gain ?? 0, cost: r.cost ?? 0 });
+    const gain = r.gain ?? 0;
+    const lines = [`받은 돈 ${won(net)}`, `손익 ${gain >= 0 ? '+' : ''}${won(gain)}`];
+    if (r.bonus) lines.push(`수익 감각 스킬로 ${won(r.bonus)}을 더 받았어요`);
+    return done(`${d.name} ${qtyObject(d, o.qty)} 팔았어요`, [...lines, ...titles(got)]);
   }
 
   // ------------------------------------------------------------------ 관리자
