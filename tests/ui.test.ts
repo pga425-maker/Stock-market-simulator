@@ -14,6 +14,7 @@ import { modalHtml, movers } from '../src/ui/modals';
 import { mainScreen } from '../src/ui/screens/main';
 import { newUi, type Modal } from '../src/ui/types';
 import { loadRealData } from './helpers/realData';
+import { computeYearTax } from '../src/core/tax';
 import { authErrorText, isSchoolEmail, passwordChangeErrorText } from '../src/net/account';
 
 const coin = { kind: 'coin' } as AssetDef;
@@ -139,6 +140,24 @@ describe('홈과 지난달 결과 화면', () => {
     const html = show(c, { kind: 'news' });
     expect(html).toContain('모의경제신문');
     expect(html).toContain('data-action="close"');
+    expect(html).not.toMatch(BAD_WORDS);
+  });
+});
+
+describe('연말 결산의 올해 낸 세금', () => {
+  it('양도세에 떼인 세금과 거래세를 더하고 기부로 돌려받은 돈을 뺀다', () => {
+    const c = game();
+    const ledger = { ...c.s.ledger, realized: { kr: 0, us: 5_000_000, coin: 0, gold: 0 }, donated: 5_000_000, withheld: 100_000, txTax: 20_000 };
+    const t = computeYearTax(ledger, viewAt(c.sim, 0).policy);
+    expect([t.pay, t.refund]).toEqual([0, 100_000]);
+    const report = {
+      year: ledger.year, startAssets: 10_000_000, endAssets: 11_000_000, ledger,
+      capitalGainsTax: { kr: t.kr, us: t.us, coin: t.coin, gold: t.gold }, donationCredit: t.donationCredit, taxPaid: t.pay,
+    };
+    const html = show(c, { kind: 'year', report, points: 1, newTitles: [] });
+    // 0 + 100,000 + 20,000 - 100,000
+    expect(html).toMatch(/올해 낸 세금<\/[a-z]+>\s*<b class="num">20,000원<\/b>/);
+    expect(html).toContain('<summary>세금 자세히 보기</summary>');
     expect(html).not.toMatch(BAD_WORDS);
   });
 });
