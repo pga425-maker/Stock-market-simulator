@@ -1,4 +1,4 @@
-// SVG 그래프: 선 그래프, 캔들 차트, 반원 게이지. 색은 style.css의 변수를 쓴다
+// SVG 그래프: 선 그래프, 캔들 차트. 색은 style.css의 변수를 쓴다
 
 import type { Bar } from '../engine/types';
 import { esc } from './format';
@@ -44,24 +44,4 @@ export function candleChart(bars: Bar[], label: string, w = 700, h = 240): strin
     })
     .join('');
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" class="chart"><g stroke-width="${bars.length > 40 ? 1 : 2}">${items}</g></svg>`;
-}
-
-/** 반원 게이지 (0~100) */
-export function gauge(value: number, size: 'small' | 'big', label: string): string {
-  const v = Math.max(0, Math.min(100, value));
-  const big = size === 'big';
-  const W = big ? 260 : 120;
-  const H = big ? 150 : 70;
-  const r = big ? 110 : 50;
-  const cx = W / 2;
-  const cy = big ? 135 : 62;
-  const sw = big ? 22 : 12;
-  const ang = Math.PI * (1 - v / 100);
-  const ex = cx + r * Math.cos(ang);
-  const ey = cy - r * Math.sin(ang);
-  const fill = v <= 0 ? '' : `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" style="stroke:var(--brand)" stroke-width="${sw}" stroke-linecap="round"/>`;
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" class="gauge">
-<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" style="stroke:var(--line)" stroke-width="${sw}" stroke-linecap="round"/>${fill}
-<text x="${cx}" y="${big ? 122 : 60}" text-anchor="middle" font-weight="800" font-size="${big ? 64 : 26}" style="fill:var(--ink)">${Math.round(v)}</text>
-</svg>`;
 }

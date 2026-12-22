@@ -17,8 +17,7 @@ export type Modal =
   | { kind: 'newgame' }
   | { kind: 'password' }
   | { kind: 'confirm' }
-  | { kind: 'done'; title: string; lines: string[] }
-  | { kind: 'help' };
+  | { kind: 'done'; title: string; lines: string[] };
 
 export interface UiState {
   route: Route;

@@ -752,7 +752,7 @@ export class App {
         const amt = act === 'adm-give' ? v : -v;
         if (!window.confirm(`${name}에게 ${money(v)}을 ${amt > 0 ? '넣을까요' : '뺄까요'}?`)) return;
         this.adm.inputs[`adm-amt-${arg}`] = '';
-        await run(() => sendCommand(arg, 'money', amt), `${name}: ${money(v)} ${amt > 0 ? '넣기' : '빼기'} 보냄`);
+        await run(() => sendCommand(arg, 'money', amt), `${name}에게 ${money(v)} ${amt > 0 ? '넣기' : '빼기'} 명령을 보냈어요`);
         if (arg === uid) void this.pullCommands();
         return;
       }

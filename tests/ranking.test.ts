@@ -30,7 +30,7 @@ describe('순위표', () => {
     expect(html).not.toContain('<img>');
     expect(html).toContain('&lt;img&gt;');
     expect(html.match(/class="rank-me"/g)).toHaveLength(1);
-    expect(html).toContain('<tr class="me">');
+    expect(html).toContain('<li class="rank-row me">');
   });
 
   it('비었을 때, 읽는 중, 실패를 각각 알려 줌', () => {

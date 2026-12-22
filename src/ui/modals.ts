@@ -24,8 +24,11 @@ const head = (title: string, closable = true) =>
 const titlesLine = (ids: string[]) =>
   ids.length ? `<div style="display:flex;flex-direction:column;gap:8px"><b>새 칭호</b><div style="display:flex;flex-wrap:wrap;gap:8px">${ids.map((id) => titleBadge(id)).join('')}</div></div>` : '';
 
+/** 왼쪽 이름, 오른쪽 값 한 줄 */
+const kv = (k: string, v: string, cls = '') => `<div class="kv${cls ? ` ${cls}` : ''}"><span>${k}</span>${v}</div>`;
+
 const amountField = (ui: UiState, label: string, hint: string) =>
-  `<label class="field">${esc(label)}<input id="amount" data-input="amount" inputmode="numeric" autocomplete="off" value="${esc(ui.amount)}" placeholder="0"></label><span class="muted num" style="font-size:12px">${hint}</span>`;
+  `<label class="field">${esc(label)}<input id="amount" data-input="amount" inputmode="numeric" autocomplete="off" value="${esc(ui.amount)}" placeholder="0"></label>${hint ? `<span class="sub small num">${hint}</span>` : ''}`;
 
 /** 결과 화면에서 빨간 글씨로 먼저 보여 주는 알림 */
 const BAD_FIRST = new Set(['margin_call', 'forced_sale', 'delist', 'default']);
@@ -137,74 +140,82 @@ function body(c: Ctx, ui: UiState, m: Modal): string {
       const g = r.capitalGainsTax;
       const rate = r.startAssets > 0 ? r.endAssets / r.startAssets - 1 : 0;
       const l = r.ledger;
-      return `${head(`${r.year}년 결산`)}
-<div class="disp num ${updown(rate)}" style="font-size:40px">${pct(rate)}</div>
-<div class="kv"><span>연초 → 연말 총자산</span><span class="num">${money(r.startAssets)} → ${money(r.endAssets)}</span></div>
-<div class="inset" style="display:flex;flex-direction:column;gap:4px">
-<b style="font-size:14px">세금 (실제로는 다음 해 5월에 신고하지만 게임에서는 지금 냄)</b>
-${g.kr ? `<div class="kv"><span>대주주 양도세 (국내)</span><span class="num">${won(g.kr)}</span></div>` : ''}
-<div class="kv"><span>해외 주식 양도세 (250만 원 공제 뒤 22%)</span><span class="num">${won(g.us)}</span></div>
-${g.coin ? `<div class="kv"><span>코인 과세</span><span class="num">${won(g.coin)}</span></div>` : ''}
-${g.gold ? `<div class="kv"><span>금 과세</span><span class="num">${won(g.gold)}</span></div>` : ''}
-${r.donationCredit ? `<div class="kv"><span>기부 세액공제</span><span class="num up">-${won(r.donationCredit)}</span></div>` : ''}
-<div class="kv" style="font-weight:700"><span>낸 양도세</span><span class="num">${won(r.taxPaid)}</span></div>
-<div class="kv"><span>1년 동안 떼인 세금 (배당·이자 ${TAX.interestDividend * 100}%)</span><span class="num">${won(l.withheld)}</span></div>
-<div class="kv"><span>증권거래세</span><span class="num">${won(l.txTax)}</span></div>
-<div class="kv"><span>수수료·환전 비용</span><span class="num">${won(l.fees + l.fxFees)}</span></div>
-<div class="kv"><span>받은 배당·이자</span><span class="num">${won(l.dividends + l.interest)}</span></div>
-<div class="kv"><span>올해 기부</span><span class="num">${won(l.donated)}</span></div></div>
-<div class="kv" style="font-size:16px"><span>받은 스킬 포인트</span><span class="disp goldtext num" style="font-size:24px">+${m.points}</span></div>
+      // 기부 공제로 돌려받은 돈까지 뺀, 올해 실제로 낸 세금
+      const gains = g.kr + g.us + g.coin + g.gold;
+      const refund = Math.max(0, r.donationCredit - (gains - r.taxPaid));
+      const taxTotal = r.taxPaid + l.withheld + l.txTax - refund;
+      const title = pct(rate) === '0.0%'
+        ? `${r.year}년엔 총자산이<br>그대로예요`
+        : `${r.year}년에 <span class="${updown(rate)} num">${pct(Math.abs(rate)).replace('+', '')}</span><br>${rate > 0 ? '벌었어요' : '잃었어요'}`;
+      return `<h2 id="modal-title" class="result-title">${title}</h2>
+<p class="sub">총자산 ${money(r.startAssets)}이 ${money(r.endAssets)}이 됐어요</p>
+<div class="graybox">${kv('받은 스킬 포인트', `<b class="num">+${m.points}</b>`)}</div>
 ${titlesLine(m.newTitles)}
-<button type="button" class="btn-solid" data-action="close">확인</button>`;
+${kv('올해 낸 세금', `<b class="num">${won(taxTotal)}</b>`, 'big total-row')}
+<details class="tax"><summary>세금 자세히 보기</summary>
+<p class="sub">실제로는 다음 해 5월에 신고하지만 게임에서는 지금 내요</p>
+${g.kr ? kv('대주주 양도세 (국내)', `<span class="num">${won(g.kr)}</span>`) : ''}
+${kv('해외 주식 양도세 (250만 원 공제 뒤 22%)', `<span class="num">${won(g.us)}</span>`)}
+${g.coin ? kv('코인 과세', `<span class="num">${won(g.coin)}</span>`) : ''}
+${g.gold ? kv('금 과세', `<span class="num">${won(g.gold)}</span>`) : ''}
+${r.donationCredit ? kv('기부 세액공제', `<span class="num up">-${won(r.donationCredit)}</span>`) : ''}
+${kv('낸 양도세', `<b class="num">${won(r.taxPaid)}</b>`)}
+${kv(`1년 동안 떼인 세금 (배당·이자 ${TAX.interestDividend * 100}%)`, `<span class="num">${won(l.withheld)}</span>`)}
+${kv('증권거래세', `<span class="num">${won(l.txTax)}</span>`)}
+${refund ? kv('기부 공제로 돌려받은 세금', `<span class="num">-${won(refund)}</span>`) : ''}
+${kv('수수료·환전 비용 (세금 아님)', `<span class="num">${won(l.fees + l.fxFees)}</span>`)}
+${kv('받은 배당·이자', `<span class="num">${won(l.dividends + l.interest)}</span>`)}
+${kv('올해 기부', `<span class="num">${won(l.donated)}</span>`)}</details>
+<button type="button" class="btn-big" data-action="close">확인</button>`;
     }
     case 'final': {
       const sm = summary(c);
       const rv = c.sim.reveal();
-      const acts = rv.acts.filter((a) => a.end >= 24).map((a) => `<div class="sched"><span class="d num" style="width:120px">${formatYearMonth(a.start)}~</span><span>${esc(a.name)}</span></div>`).join('');
+      const acts = rv.acts.filter((a) => a.end >= 24).map((a) => `<li><span class="sub num">${formatYearMonth(a.start)}부터</span><span>${esc(a.name)}</span></li>`).join('');
       return `${head('2035년 12월 최종 결산', s.phase !== 'finished')}
-<div class="disp goldtext num" style="font-size:44px">${money(sm.net)}</div>
-<div class="num ${updown(sm.totalRate)}" style="font-size:18px">1,000만 원 → 수익률 ${pct(sm.totalRate)}</div>
-<div class="inset" style="display:flex;flex-direction:column;gap:4px"><div class="kv"><span>기부 총액</span><span class="num">${money(s.donatedTotal)}</span></div><div class="kv"><span>받은 칭호</span><span class="num">${s.titles.length}개</span></div><div class="kv"><span>레벨</span><span class="num">Lv.${s.level}</span></div></div>
-${titleBadge(s.featuredTitle)}
-<div style="display:flex;flex-direction:column;gap:6px"><b>이번 판의 줄기: ${esc(TRACK_NAMES[rv.track as TrackId] ?? rv.track)}</b>${rv.twist ? `<span class="goldtext">반전: ${esc(rv.twist)}</span>` : ''}${acts}<span class="muted" style="font-size:12px">AI 지수 과열선은 ${rv.overheatLine}였음</span></div>
-<span class="muted" style="font-size:13px">${uploadNote(ui.upload)}</span>
-${s.phase === 'finished' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-soft" data-action="infinite">무한 모드로 계속</button><button type="button" class="btn-solid" data-action="newgame-open">새 판 시작</button></div><span class="muted" style="font-size:12px">무한 모드 기록은 순위표에 올라가지 않음</span>` : ''}`;
+<div><div class="final-money num">${money(sm.net)}</div>
+<p class="sub">1,000만 원으로 시작해서 수익률 <b class="num ${updown(sm.totalRate)}">${pct(sm.totalRate)}</b></p></div>
+<div class="graybox">${kv('기부 총액', `<b class="num">${money(s.donatedTotal)}</b>`)}${kv('받은 칭호', `<b class="num">${s.titles.length}개</b>`)}${kv('레벨', `<b class="num">Lv.${s.level}</b>`)}</div>
+${s.featuredTitle ? `<div>${titleBadge(s.featuredTitle)}</div>` : ''}
+<div class="story"><h3>이번 판의 줄기: ${esc(TRACK_NAMES[rv.track as TrackId] ?? rv.track)}</h3>${rv.twist ? `<p><b>반전: ${esc(rv.twist)}</b></p>` : ''}<ul class="acts">${acts}</ul><p class="sub">AI 지수 과열선은 ${rv.overheatLine}점이었어요</p></div>
+<p class="sub">${uploadNote(ui.upload)}</p>
+${s.phase === 'finished' ? `<button type="button" class="btn-big" data-action="newgame-open">새 판 시작</button><button type="button" class="btn-soft" data-action="infinite">무한 모드로 계속</button><p class="sub small">무한 모드 기록은 순위표에 올라가지 않아요</p>` : ''}`;
     }
     case 'donate':
-      return `${head('기부하기')}<span style="color:var(--text-2)">기부한 돈은 자산에서 빠지지만, 연말 결산 때 세액공제를 받음 (1,000만 원까지 15%, 넘는 부분 30%). 기부 칭호도 있음</span>
+      return `${head('얼마를 기부할까요?')}<p class="sub">기부한 돈은 자산에서 빠지지만 연말 결산 때 세금을 깎아 줘요 (1,000만 원까지 15%, 넘는 부분 30%). 기부 칭호도 있어요</p>
 ${amountField(ui, '기부할 금액 (원)', `현금 ${won(s.cash)} · 지금까지 기부 ${won(s.donatedTotal)}`)}
 <div class="seg qbtns">${[100_000, 1_000_000, 10_000_000].map((v) => `<button type="button" data-action="amount" data-arg="${v}">${money(v)}</button>`).join('')}<button type="button" data-action="amount" data-arg="${s.cash}">전부</button></div>
-${msg(ui)}<button type="button" class="btn-solid" data-action="donate">기부하기</button>`;
+${msg(ui)}<button type="button" class="btn-big" data-action="donate">기부하기</button>`;
     case 'deposit':
-      return `${head('정기예금')}<span style="color:var(--text-2)">매달 예금 금리만큼 이자가 붙음 (이자에서 15.4% 세금). 지금 금리 연 ${num(c.s.monthIndex > 0 ? c.sim.get(c.s.monthIndex - 1).macro.deposit : 3, 2)}%</span>
-<div class="kv"><span>현금</span><span class="num">${won(s.cash)}</span></div><div class="kv"><span>예금</span><span class="num">${won(s.deposit)}</span></div>
+      return `${head('예금에 얼마를 넣거나 뺄까요?')}<p class="sub">매달 예금 금리만큼 이자가 붙어요 (이자에서 15.4% 세금). 지금 금리는 연 ${num(c.s.monthIndex > 0 ? c.sim.get(c.s.monthIndex - 1).macro.deposit : 3, 2)}%예요</p>
+<div class="graybox">${kv('현금', `<b class="num">${won(s.cash)}</b>`)}${kv('예금', `<b class="num">${won(s.deposit)}</b>`)}</div>
 ${amountField(ui, '금액 (원)', '')}
-<div class="seg qbtns"><button type="button" data-action="amount" data-arg="${s.cash}">현금 전부</button><button type="button" data-action="amount" data-arg="${s.deposit}">예금 전부</button></div>
-${msg(ui)}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-solid" data-action="dep-in">넣기</button><button type="button" class="btn-soft" data-action="dep-out">빼기</button></div>`;
+<div class="seg two"><button type="button" data-action="amount" data-arg="${s.cash}">현금 전부</button><button type="button" data-action="amount" data-arg="${s.deposit}">예금 전부</button></div>
+${msg(ui)}<div class="two-btns"><button type="button" class="btn-big" data-action="dep-in">넣기</button><button type="button" class="btn-big quiet" data-action="dep-out">빼기</button></div>`;
     case 'loan':
-      return `${head('빚투 대출 갚기')}<div class="kv"><span>남은 대출</span><span class="num down">${won(s.loan)}</span></div><div class="kv"><span>현금</span><span class="num">${won(s.cash)}</span></div>
-<span class="muted" style="font-size:13px">현금이 모자라면 종목을 팔면 자동으로 대출부터 갚음</span>
+      return `${head('빚을 얼마 갚을까요?')}<div class="graybox">${kv('남은 빚', `<b class="num down">${won(s.loan)}</b>`)}${kv('현금', `<b class="num">${won(s.cash)}</b>`)}</div>
+<p class="sub">현금이 모자라면 종목을 파세요. 판 돈으로 빚부터 자동으로 갚아요</p>
 ${amountField(ui, '갚을 금액 (원)', '')}
-<div class="seg qbtns"><button type="button" data-action="amount" data-arg="${Math.min(s.cash, s.loan)}">갚을 수 있는 만큼</button></div>
-${msg(ui)}<button type="button" class="btn-solid" data-action="repay">갚기</button>`;
+<div class="seg one"><button type="button" data-action="amount" data-arg="${Math.min(s.cash, s.loan)}">갚을 수 있는 만큼</button></div>
+${msg(ui)}<button type="button" class="btn-big" data-action="repay">갚기</button>`;
     case 'ipo': {
       const o = openIpoOffers(c.sim, s.monthIndex).find((x) => x.assetId === m.assetId);
-      if (!o) return `${head('공모주 청약')}<span class="muted">청약 기간이 끝남</span>`;
+      if (!o) return `${head('공모주 청약')}<p class="sub">청약 기간이 끝났어요</p>`;
       const q = Number(ui.amount.replace(/,/g, '')) || 0;
       const maxQ = Math.floor(s.cash / (o.offerPrice * IPO_DEPOSIT_RATE));
-      return `${head(`${o.name} 청약`)}<div class="kv"><span>공모가</span><span class="num">${price(o.offerPrice)}</span></div>
-<span class="muted" style="font-size:13px">신청 금액의 50%를 증거금으로 냄. 실제로는 신청한 수량의 일부만 배정되고, 배정된 만큼 값을 내고 나머지는 돌려받음</span>
-${amountField(ui, '신청 수량 (주)', `최대 ${num(maxQ)}주 신청 가능`)}
-<div class="kv"><span>증거금</span><span class="num">${won(Math.ceil(q * o.offerPrice * IPO_DEPOSIT_RATE))}</span></div>
-<div class="seg qbtns"><button type="button" data-action="amount" data-arg="${maxQ}">최대</button></div>
-${msg(ui)}<button type="button" class="btn-solid" data-action="ipo-sub" data-arg="${esc(o.assetId)}">청약하기</button>`;
+      return `${head('몇 주 신청할까요?')}<div class="graybox">${kv('종목', `<b>${esc(o.name)}</b>`)}${kv('공모가', `<b class="num">${price(o.offerPrice)}</b>`)}</div>
+<p class="sub">신청 금액의 50%를 증거금(신청할 때 먼저 내는 돈)으로 내요. 보통 신청한 것의 일부만 받고, 받은 만큼만 값을 낸 뒤 나머지는 돌려받아요</p>
+${amountField(ui, '신청 수량 (주)', `최대 ${num(maxQ)}주까지 신청할 수 있어요`)}
+${kv('증거금', `<b class="num">${won(Math.ceil(q * o.offerPrice * IPO_DEPOSIT_RATE))}</b>`, 'big')}
+<div class="seg one"><button type="button" data-action="amount" data-arg="${maxQ}">최대</button></div>
+${msg(ui)}<button type="button" class="btn-big" data-action="ipo-sub" data-arg="${esc(o.assetId)}">청약하기</button>`;
     }
     case 'password': {
       const field = (id: 'cur' | 'next' | 'next2', label: string) =>
         `<label class="field">${label}<input id="pw-${id}" data-pw="${id}" type="password" autocomplete="${id === 'cur' ? 'current-password' : 'new-password'}" value="${esc(ui.pw[id])}"></label>`;
       return `${head('비밀번호 바꾸기')}${field('cur', '지금 비밀번호')}${field('next', `새 비밀번호 (${PASSWORD_MIN}자 이상)`)}${field('next2', '새 비밀번호 한 번 더')}
-<span class="muted" style="font-size:13px">지금 비밀번호를 잊었으면 로그아웃하고 로그인 화면의 '비밀번호 찾기'를 눌러 주세요</span>
-${msg(ui)}<button type="button" class="btn-solid" data-action="pw-change"${ui.pw.busy ? ' disabled aria-busy="true"' : ''}>${ui.pw.busy ? '바꾸는 중이에요' : '바꾸기'}</button>`;
+<p class="sub small">지금 비밀번호를 잊었으면 로그아웃하고 로그인 화면의 '비밀번호 찾기'를 눌러 주세요</p>
+${msg(ui)}<button type="button" class="btn-big" data-action="pw-change"${ui.pw.busy ? ' disabled aria-busy="true"' : ''}>${ui.pw.busy ? '바꾸는 중이에요' : '바꾸기'}</button>`;
     }
     case 'confirm': {
       const info = confirmInfo(c, ui);
@@ -215,10 +226,8 @@ ${msg(ui)}<button type="button" class="btn-solid" data-action="pw-change"${ui.pw
       return `<div class="result-body done-body"><h2 id="modal-title" class="result-title">${esc(m.title)}</h2>${m.lines.map((l) => `<p class="sub">${esc(l)}</p>`).join('')}</div>
 <button type="button" class="btn-big" data-action="close">확인</button>`;
     case 'newgame':
-      return `${head('새 판 시작')}<span style="color:var(--text-2)">지금 판의 저장이 지워지고 처음부터 시작함. 되돌릴 수 없음</span>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-soft" data-action="close">취소</button><button type="button" class="btn-solid" style="background:var(--up)" data-action="newgame">지우고 새로 시작</button></div>`;
-    case 'help':
-      return `${head('도움말')}<span>투자 탭에서 사고팔고, 메인의 다음 달로 버튼을 누르면 한 달이 지남.</span>`;
+      return `${head('지금 판을 지우고 새로 시작할까요?')}<p class="sub">저장한 판이 지워지고 처음부터 시작해요. 되돌릴 수 없어요</p>
+<button type="button" class="btn-sell danger-btn" data-action="newgame">지우고 새로 시작</button><button type="button" class="btn-soft" data-action="close">취소</button>`;
   }
 }
 
@@ -233,10 +242,8 @@ export function modalHtml(c: Ctx, ui: UiState, enter = false): string {
 
 function uploadNote(u: UiState['upload']): string {
   if (PRACTICE) return '연습판이라 순위표에는 안 올라가요';
-  if (u === 'sending') return '결산 기록을 순위표에 올리는 중…';
+  if (u === 'sending') return '결산 기록을 순위표에 올리는 중이에요';
   if (u === 'sent') return '결산 기록을 올렸어요. 순위 메뉴에서 볼 수 있어요';
-  if (u === 'waiting') return '지금은 기록을 못 올려서 기기에 보관함. 다음에 게임을 열면 자동으로 다시 올림';
-  return '기록은 판이 끝나면 자동으로 순위표에 올라감';
+  if (u === 'waiting') return '지금은 기록을 못 올려서 기기에 보관했어요. 다음에 게임을 열면 자동으로 다시 올려요';
+  return '기록은 판이 끝나면 자동으로 순위표에 올라가요';
 }
-
-/** 새 칭호 이름 (창 바깥에서도 씀) */

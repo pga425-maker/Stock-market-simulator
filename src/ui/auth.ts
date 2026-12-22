@@ -2,6 +2,7 @@
 
 import { authErrorText, isSchoolEmail, looksLikeEmail, PASSWORD_MIN, sendReset, signIn, signUp, type Account } from '../net/account';
 import { errCode } from '../net/firebase';
+import { PRACTICE } from '../practice';
 import { esc } from './format';
 
 type Mode = 'login' | 'signup' | 'reset';
@@ -20,25 +21,29 @@ export function mountAuth(root: HTMLElement, onDone: (a: Account) => void, notic
   const st = { mode: 'login' as Mode, email: '', pw: '', pw2: '', err: '', info: notice, busy: false };
 
   const render = () => {
-    const tab = (m: Mode, label: string) => `<button type="button" data-mode="${m}" aria-pressed="${st.mode === m}">${label}</button>`;
+    const go = (m: Mode, label: string) => `<button type="button" class="text-btn" data-mode="${m}">${label}</button>`;
     const pwField = st.mode === 'reset' ? '' : `<label class="field">비밀번호${st.mode === 'signup' ? ` (${PASSWORD_MIN}자 이상)` : ''}<input id="pw" type="password" autocomplete="${st.mode === 'signup' ? 'new-password' : 'current-password'}" value="${esc(st.pw)}"></label>`;
     const pw2Field = st.mode === 'signup' ? `<label class="field">비밀번호 한 번 더<input id="pw2" type="password" autocomplete="new-password" value="${esc(st.pw2)}"></label>` : '';
+    const title = { login: '다시 만나서 반가워요', signup: '학교 이메일로 가입해요', reset: '비밀번호를 다시 정해요' }[st.mode];
     const submit = { login: '로그인', signup: '가입하고 시작', reset: '재설정 메일 보내기' }[st.mode];
     const guide = {
       login: '',
-      signup: '<span class="muted" style="font-size:12px"><b>학교 이메일</b>로만 가입할 수 있어요 (grhs + 24·25·26 + 학번 4자리 @sc.gyo6.net). 비밀번호는 학교 계정과 <b>다른 것</b>을 쓰세요. 이메일은 로그인과 비밀번호 찾기에만 쓰고 순위표나 다른 사람 화면에는 안 나와요</span>',
-      reset: '<span class="muted" style="font-size:12px">가입한 이메일을 넣으면 비밀번호를 다시 정하는 메일이 가요. 안 보이면 스팸함도 확인해 주세요</span>',
+      signup: '<p class="sub small"><b>학교 이메일</b>로만 가입할 수 있어요 (grhs + 24·25·26 + 학번 4자리 @sc.gyo6.net). 비밀번호는 학교 계정과 <b>다른 것</b>을 쓰세요. 이메일은 로그인과 비밀번호 찾기에만 쓰고 순위표나 다른 사람 화면에는 안 나와요</p>',
+      reset: '<p class="sub small">가입한 이메일을 넣으면 비밀번호를 다시 정하는 메일이 가요. 안 보이면 스팸함도 확인해 주세요</p>',
     }[st.mode];
+    const links = st.mode === 'login'
+      ? go('signup', '처음이면 가입하기') + go('reset', '비밀번호 찾기')
+      : go('login', '로그인으로 돌아가기');
     root.innerHTML = `<main class="onb">
-<div style="text-align:center;display:flex;flex-direction:column;gap:8px"><h1 class="disp goldtext" style="font-size:52px">모의주식</h1><p style="margin:0;color:var(--text-2)">2025년 1월, 1,000만 원으로 시작하는 11년의 투자</p></div>
-<form class="onb-card auth-card" id="auth" novalidate>
-<div class="seg auth-tabs">${tab('login', '로그인')}${tab('signup', '가입')}${tab('reset', '비밀번호 찾기')}</div>
+<header class="onb-head"><b class="logo">모의주식</b><h1>${title}</h1><p class="sub">2025년 1월, 1,000만 원으로 시작하는 11년의 투자</p></header>
+<form class="onb-form" id="auth" novalidate>
 <label class="field">이메일<input id="email" type="email" inputmode="email" autocomplete="username" value="${esc(st.email)}" placeholder="${st.mode === 'signup' ? 'grhs260000@sc.gyo6.net' : 'name@example.com'}"></label>
 ${pwField}${pw2Field}${guide}
 ${st.info ? `<div class="auth-info" role="status">${esc(st.info)}</div>` : ''}
 <div class="err" role="alert" id="err">${esc(st.err)}</div>
-<button type="submit" class="btn-gold" style="width:100%"${st.busy ? ' disabled aria-busy="true"' : ''}>${st.busy ? '잠시만요' : submit}</button>
-<span class="muted" style="font-size:12px;text-align:center">판은 계정에 저장돼서 다른 기기에서 로그인해도 이어서 할 수 있어요</span>
+<button type="submit" class="btn-big"${st.busy ? ' disabled aria-busy="true"' : ''}>${st.busy ? '잠시만요' : submit}</button>
+<div class="onb-links">${links}</div>
+${PRACTICE ? '' : '<p class="sub small">판은 계정에 저장돼서 다른 기기에서 로그인해도 이어서 할 수 있어요</p>'}
 </form></main>`;
   };
 

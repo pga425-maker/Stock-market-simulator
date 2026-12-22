@@ -2,6 +2,7 @@
 
 import { makeRandomSeed, makeRandomTag } from '../core/rng';
 import { isValidNickname, NICKNAME_MAX, PROFILE_COLORS, type NewGameOptions } from '../core/state';
+import { PRACTICE } from '../practice';
 import { esc } from './format';
 import { avatar } from './parts';
 
@@ -54,32 +55,29 @@ export function mountOnboarding(
   const render = () => {
     const sw = PROFILE_COLORS.map((c) => `<button type="button" class="swatch" style="background:${c.hex}" data-color="${c.hex}" aria-label="${c.name}" aria-pressed="${!st.custom && st.color === c.hex}"></button>`).join('');
     root.innerHTML = `<main class="onb">
-<div style="text-align:center;display:flex;flex-direction:column;gap:8px"><h1 class="disp goldtext" style="font-size:52px">모의주식</h1><p style="margin:0;color:var(--text-2)">2025년 1월, 1,000만 원으로 시작하는 11년의 투자</p></div>
-<form class="onb-card" id="onb" novalidate>
-<div style="flex:1 1 320px;display:flex;flex-direction:column;gap:18px;min-width:0">
-<div style="display:flex;gap:14px;align-items:center" id="preview">${avatar(st.color, st.nickname || '?', 64)}<div><div style="font-size:20px;font-weight:700" id="pv-name">${esc(st.nickname || '닉네임')} <span class="muted num">#${st.tag}</span></div><span class="muted" style="font-size:13px">번호는 자동으로 붙음</span></div></div>
+<header class="onb-head"><b class="logo">모의주식</b><h1>뭐라고 부를까요?</h1></header>
+<form class="onb-form" id="onb" novalidate>
+${opts.notice ? `<div class="auth-info" role="status">${esc(opts.notice)}</div>` : ''}
+<div class="preview" id="preview">${avatar(st.color, st.nickname || '?', 64)}<div><b class="pv-name" id="pv-name">${esc(st.nickname || '닉네임')} <span class="sub num">#${st.tag}</span></b><p class="sub small">번호는 자동으로 붙어요</p></div></div>
 <label class="field">닉네임 (${NICKNAME_MAX}자까지)<input id="nick" maxlength="${NICKNAME_MAX}" autocomplete="off" value="${esc(st.nickname)}" placeholder="친구들이 알아볼 이름"></label>
-<span class="muted" style="font-size:12px">실명이나 연락처는 쓰지 마세요. 닉네임과 게임 기록만 순위표에 올라감</span>
+<p class="sub small">실명이나 연락처는 쓰지 마세요. 닉네임과 게임 기록만 순위표에 올라가요</p>
 <div class="field">프로필 색<div class="swatches">${sw}<button type="button" class="swatch custom" data-color="custom" aria-label="직접 고르기" aria-pressed="${st.custom}">+</button></div></div>
 ${st.custom ? `<div class="picker"><div style="flex:1 1 auto;display:flex;flex-direction:column;gap:10px">
 <div class="sv" id="sv" style="background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#FFF,${hsvToHex(st.h, 1, 1)})" aria-label="밝기와 진하기"><span class="knob" id="sv-k" style="left:${st.sat * 100}%;top:${(1 - st.val) * 100}%"></span></div>
 <div class="hue" id="hue" aria-label="색상"><span class="knob" id="hue-k" style="left:${(st.h / 360) * 100}%"></span></div></div>
 <label class="field" style="width:110px">색 코드<input id="hex" maxlength="7" value="${st.color}" autocomplete="off"></label></div>` : ''}
-</div>
-<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:16px">
-${opts.notice ? `<div class="auth-info" role="status">${esc(opts.notice)}</div>` : ''}
 <div class="err" role="status" id="err">${esc(st.err)}</div>
-<button type="submit" class="btn-gold" style="width:100%">시작하기</button>
-<span class="muted" style="font-size:12px;text-align:center">게임은 계정에 저장됨. 2026년 12월까지는 실제 시세, 그 뒤는 가상 시세</span>
-${opts.onLogout ? '<button type="button" class="btn-line" data-logout style="align-self:center">다른 계정으로 로그인</button>' : ''}
-</div></form></main>`;
+<button type="submit" class="btn-big">1,000만 원으로 시작하기</button>
+<p class="sub small">${PRACTICE ? '' : '게임은 계정에 저장돼요. '}2026년 12월 중순까지는 실제 시세고, 그 뒤는 게임이 만든 가격이에요</p>
+${opts.onLogout ? '<button type="button" class="text-btn" data-logout>다른 계정으로 로그인</button>' : ''}
+</form></main>`;
   };
 
   const updatePreview = () => {
     const pv = root.querySelector('#preview .avatar') as HTMLElement | null;
     if (pv) pv.outerHTML = avatar(st.color, st.nickname || '?', 64);
     const nm = root.querySelector('#pv-name');
-    if (nm) nm.innerHTML = `${esc(st.nickname || '닉네임')} <span class="muted num">#${st.tag}</span>`;
+    if (nm) nm.innerHTML = `${esc(st.nickname || '닉네임')} <span class="sub num">#${st.tag}</span>`;
   };
 
   const updatePicker = () => {
@@ -157,7 +155,7 @@ ${opts.onLogout ? '<button type="button" class="btn-line" data-logout style="ali
     e.preventDefault();
     const nick = st.nickname.trim();
     if (!isValidNickname(nick)) {
-      st.err = nick ? '닉네임에 쓸 수 없는 글자가 있음' : '닉네임을 넣어 주세요';
+      st.err = nick ? '닉네임에 쓸 수 없는 글자가 있어요' : '닉네임을 넣어 주세요';
       render();
       root.querySelector<HTMLInputElement>('#nick')?.focus();
       return;

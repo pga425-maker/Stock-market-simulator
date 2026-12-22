@@ -15,6 +15,7 @@ export const ICONS = {
   next: svg('<path d="M9 6l6 6-6 6"/>', 20),
   back: svg('<path d="M15 5l-7 7 7 7"/>'),
   swap: svg('<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 16),
+  lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 18),
 };
 
 /** 칭호 등급 아이콘 (배지 글자색을 따라감) */

@@ -36,13 +36,13 @@ export const TITLE_DEFS: TitleDef[] = [
 
   { id: 'limit_up', name: '상한가 맛본 자', tier: 'rare', cond: '들고 있던 종목이 상한가' },
   { id: 'ipo_double', name: '공모주 따상', tier: 'rare', cond: '청약한 주식이 첫날 2배' },
-  { id: 'margin_called', name: '반대매매 당함', tier: 'rare', cond: '빚투가 강제로 팔려 버림' },
+  { id: 'margin_called', name: '반대매매 당함', tier: 'rare', cond: '빚투한 주식이 강제로 팔리기' },
   { id: 'averaging_down', name: '물타기 장인', tier: 'rare', cond: '떨어진 종목을 더 사서 결국 수익' },
   { id: 'dividend_life', name: '배당 생활자', tier: 'rare', cond: '1년 배당금 기준 이상' },
   { id: 'diamond_hands', name: '존버의 신', tier: 'rare', cond: '한 종목을 3년 넘게 들고 수익' },
-  { id: 'human_indicator', name: '인간 지표', tier: 'rare', cond: '산 종목이 10번 연속 떨어짐' },
+  { id: 'human_indicator', name: '인간 지표', tier: 'rare', cond: '산 종목이 10번 연속 떨어지기' },
 
-  { id: 'crash_survivor', name: '폭락장 생존자', tier: 'hero', cond: '크게 무너지는 장에서 자산을 지켜 냄' },
+  { id: 'crash_survivor', name: '폭락장 생존자', tier: 'hero', cond: '크게 무너지는 장에서 자산 지켜 내기' },
   { id: 'golden_hand', name: '황금손', tier: 'hero', cond: '황금손 쓴 달에 30% 넘게 벌기' },
   { id: 'hundred_million', name: '억대 자산가', tier: 'hero', cond: '총자산 1억 원' },
   { id: 'bottom_picker', name: '바닥 줍줍', tier: 'hero', cond: '공포·탐욕 20 아래에서 사서 50% 수익' },
