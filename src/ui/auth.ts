@@ -6,6 +6,16 @@ import { esc } from './format';
 
 type Mode = 'login' | 'signup' | 'reset';
 
+/** 가입하다 만 사람이 같은 비밀번호로 다시 가입을 누르면 로그인해서 이어 간다 */
+async function signUpOrContinue(email: string, password: string): Promise<Account> {
+  try {
+    return await signUp(email, password);
+  } catch (e) {
+    if (errCode(e) !== 'auth/email-already-in-use') throw e;
+    return await signIn(email, password).catch(() => Promise.reject(e));
+  }
+}
+
 export function mountAuth(root: HTMLElement, onDone: (a: Account) => void, notice = ''): void {
   const st = { mode: 'login' as Mode, email: '', pw: '', pw2: '', err: '', info: notice, busy: false };
 
@@ -91,7 +101,7 @@ ${st.info ? `<div class="auth-info" role="status">${esc(st.info)}</div>` : ''}
         render();
         return;
       }
-      const acc = st.mode === 'signup' ? await signUp(st.email, st.pw) : await signIn(st.email, st.pw);
+      const acc = st.mode === 'signup' ? await signUpOrContinue(st.email, st.pw) : await signIn(st.email, st.pw);
       st.pw = '';
       st.pw2 = '';
       onDone(acc);

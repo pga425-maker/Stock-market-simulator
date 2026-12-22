@@ -134,8 +134,11 @@ function showAuth(notice = ''): void {
   mountAuth(root, (a) => void enter(a).catch(fatal), notice);
 }
 
-/** 로그인한 계정의 판 찾기: 기기 저장과 계정 저장 중 맞는 것을 고른다 */
-async function enter(acc: Account): Promise<void> {
+/**
+ * 로그인한 계정의 판 찾기: 기기 저장과 계정 저장 중 맞는 것을 고른다.
+ * resumed: 방금 로그인한 게 아니라, 로그인된 채로 다시 들어온 경우
+ */
+async function enter(acc: Account, resumed = false): Promise<void> {
   account = acc;
   splash('저장된 판 찾는 중', null);
   const [banned, cmds] = await Promise.all([isBanned(acc.uid), myCommands(acc.uid)]);
@@ -167,7 +170,7 @@ async function enter(acc: Account): Promise<void> {
     const go = await choose('계정 저장을 불러오지 못함', cloud.code === 'permission-denied'
       ? '계정 저장 권한이 아직 없어요. 만든 사람이 보안 규칙을 올려야 해요'
       : '인터넷 연결을 확인하고 다시 해 보세요', [['retry', '다시 시도', 'btn-gold'], ['logout', '로그아웃', 'btn-soft']]);
-    if (go === 'retry') return enter(acc);
+    if (go === 'retry') return enter(acc, resumed);
     await signOutNow().catch(() => undefined);
     account = null;
     return showAuth();
@@ -183,6 +186,12 @@ async function enter(acc: Account): Promise<void> {
       if (storage) deleteSave(storage);
       return;
     }
+  }
+  // 닉네임을 정하기 전에 나갔다가 다시 들어오면 첫 화면부터
+  if (resumed && cloud.kind === 'none') {
+    await signOutNow().catch(() => undefined);
+    account = null;
+    return showAuth('닉네임을 정하기 전에 나갔어요. 같은 이메일로 로그인하면 이어서 정할 수 있어요');
   }
   showOnboarding(cloud.kind === 'broken' ? '계정에 있던 저장이 깨져서 새로 시작해요' : '');
 }
@@ -206,7 +215,7 @@ async function boot(): Promise<void> {
     if (go === 'retry') return boot();
     return;
   }
-  if (acc) await enter(acc);
+  if (acc) await enter(acc, true);
   else showAuth();
 }
 
