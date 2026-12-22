@@ -14,6 +14,7 @@ import { modalHtml, movers } from '../src/ui/modals';
 import { mainScreen } from '../src/ui/screens/main';
 import { newUi, type Modal } from '../src/ui/types';
 import { loadRealData } from './helpers/realData';
+import { isSchoolEmail } from '../src/net/account';
 
 const coin = { kind: 'coin' } as AssetDef;
 const stock = { kind: 'kr_stock' } as AssetDef;
@@ -139,5 +140,15 @@ describe('홈과 지난달 결과 화면', () => {
     expect(html).toContain('모의경제신문');
     expect(html).toContain('data-action="close"');
     expect(html).not.toMatch(BAD_WORDS);
+  });
+});
+
+describe('가입 이메일', () => {
+  it('24, 25, 26학번 학교 이메일만 받는다', () => {
+    for (const ok of ['grhs240101@sc.gyo6.net', 'grhs250000@sc.gyo6.net', ' GRHS261234@SC.GYO6.NET ']) expect(isSchoolEmail(ok)).toBe(true);
+    for (const no of ['grhs230101@sc.gyo6.net', 'grhs270101@sc.gyo6.net', 'grhs26123@sc.gyo6.net', 'grhs2612345@sc.gyo6.net',
+      'abcd261234@sc.gyo6.net', 'grhs261234@gmail.com', 'grhs261234@scxgyo6.net', 'grhs261234@sc.gyo6.net.com', 'xgrhs261234@sc.gyo6.net']) {
+      expect(isSchoolEmail(no)).toBe(false);
+    }
   });
 });

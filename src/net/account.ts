@@ -44,6 +44,9 @@ export async function signOutNow(): Promise<void> {
 
 export const looksLikeEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
+/** 가입은 학교 이메일만: grhs + 입학 연도(24, 25, 26) + 학번 4자리 @sc.gyo6.net. 로그인과 비밀번호 찾기는 막지 않는다 */
+export const isSchoolEmail = (v: string) => /^grhs(24|25|26)\d{4}@sc\.gyo6\.net$/.test(v.trim().toLowerCase());
+
 /** Firebase 오류를 쉬운 말로 */
 export function authErrorText(e: unknown): string {
   const c = errCode(e);

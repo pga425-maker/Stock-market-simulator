@@ -1,6 +1,6 @@
 // 로그인 화면: 로그인 / 가입 / 비밀번호 찾기
 
-import { authErrorText, looksLikeEmail, PASSWORD_MIN, sendReset, signIn, signUp, type Account } from '../net/account';
+import { authErrorText, isSchoolEmail, looksLikeEmail, PASSWORD_MIN, sendReset, signIn, signUp, type Account } from '../net/account';
 import { errCode } from '../net/firebase';
 import { esc } from './format';
 
@@ -16,14 +16,14 @@ export function mountAuth(root: HTMLElement, onDone: (a: Account) => void, notic
     const submit = { login: '로그인', signup: '가입하고 시작', reset: '재설정 메일 보내기' }[st.mode];
     const guide = {
       login: '',
-      signup: '<span class="muted" style="font-size:12px">학교 계정과 <b>다른 비밀번호</b>를 쓰세요. 이메일은 로그인과 비밀번호 찾기에만 쓰고 순위표나 다른 사람 화면에는 안 나와요</span>',
+      signup: '<span class="muted" style="font-size:12px"><b>학교 이메일</b>로만 가입할 수 있어요 (grhs + 24·25·26 + 학번 4자리 @sc.gyo6.net). 비밀번호는 학교 계정과 <b>다른 것</b>을 쓰세요. 이메일은 로그인과 비밀번호 찾기에만 쓰고 순위표나 다른 사람 화면에는 안 나와요</span>',
       reset: '<span class="muted" style="font-size:12px">가입한 이메일을 넣으면 비밀번호를 다시 정하는 메일이 가요. 안 보이면 스팸함도 확인해 주세요</span>',
     }[st.mode];
     root.innerHTML = `<main class="onb">
 <div style="text-align:center;display:flex;flex-direction:column;gap:8px"><h1 class="disp goldtext" style="font-size:52px">모의주식</h1><p style="margin:0;color:var(--text-2)">2025년 1월, 1,000만 원으로 시작하는 11년의 투자</p></div>
 <form class="onb-card auth-card" id="auth" novalidate>
 <div class="seg auth-tabs">${tab('login', '로그인')}${tab('signup', '가입')}${tab('reset', '비밀번호 찾기')}</div>
-<label class="field">이메일<input id="email" type="email" inputmode="email" autocomplete="username" value="${esc(st.email)}" placeholder="name@example.com"></label>
+<label class="field">이메일<input id="email" type="email" inputmode="email" autocomplete="username" value="${esc(st.email)}" placeholder="${st.mode === 'signup' ? 'grhs260000@sc.gyo6.net' : 'name@example.com'}"></label>
 ${pwField}${pw2Field}${guide}
 ${st.info ? `<div class="auth-info" role="status">${esc(st.info)}</div>` : ''}
 <div class="err" role="alert" id="err">${esc(st.err)}</div>
@@ -73,6 +73,7 @@ ${st.info ? `<div class="auth-info" role="status">${esc(st.info)}</div>` : ''}
     if (!looksLikeEmail(st.email)) return fail('이메일을 바르게 넣어 주세요', 'email');
     if (st.mode !== 'reset' && !st.pw) return fail('비밀번호를 넣어 주세요', 'pw');
     if (st.mode === 'signup') {
+      if (!isSchoolEmail(st.email)) return fail('학교 이메일로만 가입할 수 있어요 (예: grhs260000@sc.gyo6.net)', 'email');
       if (st.pw.length < PASSWORD_MIN) return fail(`비밀번호는 ${PASSWORD_MIN}자 이상으로 해 주세요`, 'pw');
       if (st.pw !== st.pw2) return fail('두 비밀번호가 달라요', 'pw2');
     }
