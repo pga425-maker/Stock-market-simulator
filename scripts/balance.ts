@@ -11,6 +11,7 @@ import { createNewGame, type GameState } from '../src/core/state';
 import { buy, depositIn, maxBuyQty, netAssets, sell, subscribeIpo, type Leverage, type MarketView } from '../src/core/trade';
 import { openIpoOffers, viewAt } from '../src/core/turn';
 import { MarketSim } from '../src/engine/market';
+import { crashSpans, CURRENT_FLOW, type FlowVersion } from '../src/engine/scenario';
 import type { RealData } from '../src/engine/types';
 
 const load = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
@@ -103,15 +104,16 @@ function makeBots(sim: MarketSim): Record<string, { init?: (s: GameState) => voi
   };
 }
 
+const flow: FlowVersion = process.env.FLOW === '1' ? 1 : CURRENT_FLOW;
 interface Row { at24: number; bot: string; seed: number; track: string; final: number; maxYearDiv: number; titles: number; level: number; forced: number; minNet: number; donTitlesPossible: number }
 
 const [from, to, out] = [Number(process.argv[2] ?? 1), Number(process.argv[3] ?? 10), process.argv[4] ?? 'balance.json'];
 const rows: Row[] = [];
 const t0 = Date.now();
 for (let seed = from; seed <= to; seed++) {
-  const sim = new MarketSim(seed, real);
+  const sim = new MarketSim(seed, real, flow);
   const bots = makeBots(sim);
-  const spans = sim.scenario.acts.filter((a) => a.act === 'act3');
+  const spans = crashSpans(sim.scenario);
   const only = process.env.ONLY?.split(',');
   const states = Object.entries(bots).filter(([n]) => !only || only.includes(n)).map(([name, b]) => {
     const s = createNewGame({ nickname: name.slice(0, 12), tag: '0000', color: '#E8C26A', seed, seedMode: 'chosen' });

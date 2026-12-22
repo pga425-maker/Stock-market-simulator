@@ -2,6 +2,7 @@
 // 돈은 전부 "원 단위 정수"로 둔다 (소수점 오차가 쌓이지 않게)
 
 import { GAME_VERSION } from '../version';
+import { CURRENT_FLOW, type FlowVersion } from '../engine/scenario';
 import { isValidSeed } from './rng';
 import { LAST_MONTH_INDEX } from './calendar';
 
@@ -200,6 +201,8 @@ export interface GameState {
   featuredTitle: string | null;
   /** 최종 결산 기록을 올릴 때 쓰는 문서 번호. 결산 때 한 번 정해지고, 있으면 이미 올리기 대기열에 넣었다는 뜻 */
   recordId?: string;
+  /** 주가 흐름 버전 (scenario.ts의 FlowVersion). 없으면 1: 흐름을 늘리기 전에 시작한 판 */
+  flow?: FlowVersion;
   /** 관리자 명령 중 이미 적용한 번호 (최근 50개, 두 번 적용하지 않으려고) */
   appliedCommands?: string[];
   goldenHand: GoldenHand;
@@ -222,6 +225,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     createdAt: (opts.now ?? new Date()).toISOString(),
     seed: opts.seed,
     seedMode: opts.seedMode,
+    flow: CURRENT_FLOW,
     profile: { nickname: opts.nickname.trim(), tag: opts.tag, color: opts.color.toUpperCase() },
     monthIndex: 0,
     phase: 'playing',
@@ -340,6 +344,7 @@ export function validateState(s: unknown): string[] {
   if (s.featuredTitle !== null && typeof s.featuredTitle !== 'string') p.push('featuredTitle');
   if (s.recordId !== undefined && (typeof s.recordId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(s.recordId))) p.push('recordId');
   if (s.appliedCommands !== undefined && (!Array.isArray(s.appliedCommands) || s.appliedCommands.length > 50 || !s.appliedCommands.every((x) => typeof x === 'string' && x.length <= 64))) p.push('appliedCommands');
+  if (s.flow !== undefined && s.flow !== 1 && s.flow !== 2) p.push('flow');
   const g = s.goldenHand;
   if (!isObj(g) || !isNonNegInt(g.year) || !isNonNegInt(g.used) || typeof g.active !== 'boolean') p.push('goldenHand');
   const t = s.track;

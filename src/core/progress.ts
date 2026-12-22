@@ -42,7 +42,7 @@ export const TITLE_DEFS: TitleDef[] = [
   { id: 'diamond_hands', name: '존버의 신', tier: 'rare', cond: '한 종목을 3년 넘게 들고 수익' },
   { id: 'human_indicator', name: '인간 지표', tier: 'rare', cond: '산 종목이 10번 연속 떨어짐' },
 
-  { id: 'crash_survivor', name: '폭락장 생존자', tier: 'hero', cond: '버블 조정기에 자산을 지켜 냄' },
+  { id: 'crash_survivor', name: '폭락장 생존자', tier: 'hero', cond: '크게 무너지는 장에서 자산을 지켜 냄' },
   { id: 'golden_hand', name: '황금손', tier: 'hero', cond: '황금손 쓴 달에 30% 넘게 벌기' },
   { id: 'hundred_million', name: '억대 자산가', tier: 'hero', cond: '총자산 1억 원' },
   { id: 'bottom_picker', name: '바닥 줍줍', tier: 'hero', cond: '공포·탐욕 20 아래에서 사서 50% 수익' },

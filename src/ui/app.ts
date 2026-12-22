@@ -10,6 +10,7 @@ import {
 } from '../core/trade';
 import { openIpoOffers } from '../core/turn';
 import type { MarketSim } from '../engine/market';
+import { crashSpans } from '../engine/scenario';
 import type { Account } from '../net/account';
 import {
   checkAdmin, claimAdmin, deleteRecord, doneCommand, leaveAdmin, loadAdminData, myCommands, resetPlayer, sendCommand, setBan,
@@ -596,8 +597,7 @@ export class App {
     this.busy = true;
     try {
       const s = this.s;
-      const spans = this.sim.scenario.acts.filter((a) => a.act === 'act3').map((a) => ({ start: a.start, end: a.end }));
-      const res = runMonth(s, this.sim, spans);
+      const res = runMonth(s, this.sim, crashSpans(this.sim.scenario));
       this.sim.dropOldBars(s.monthIndex - 4);
       this.save();
       this.ui.modals = [];

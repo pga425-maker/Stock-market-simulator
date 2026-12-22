@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MarketSim } from '../src/engine/market';
+import { crashSpans, CURRENT_FLOW } from '../src/engine/scenario';
 import { createNewGame, validateState } from '../src/core/state';
 import { buy, depositIn, donate, maxBuyQty, netAssets, placeOrder, sell, subscribeIpo, type Leverage } from '../src/core/trade';
 import { openIpoOffers, viewAt } from '../src/core/turn';
@@ -14,7 +15,7 @@ describe('2025년 1월 ~ 2035년 12월 끝까지 플레이', () => {
   it('아무렇게나 사고팔고 빚투·예약·청약·기부를 해도 상태가 깨지지 않음', () => {
     const real = loadRealData();
     for (const seed of [11, 12, 13]) {
-      const sim = new MarketSim(seed, real);
+      const sim = new MarketSim(seed, real, CURRENT_FLOW);
       const s = createNewGame({ nickname: '봇', tag: '0000', color: '#E8C26A', seed, seedMode: 'chosen' });
       const rng = Rng.from(seed, 'bot');
       const store = new MemoryStorage();
@@ -43,7 +44,7 @@ describe('2025년 1월 ~ 2035년 12월 끝까지 플레이', () => {
         for (const o of openIpoOffers(sim, m)) subscribeIpo(s, o, 50);
         while (s.skillPoints > 0 && learnSkill(s, rng.pick(SKILL_DEFS).id).ok) { /* 아무 스킬이나 찍기 */ }
         if (rng.chance(0.1)) toggleGoldenHand(s);
-        runMonth(s, sim, sim.scenario.acts.filter((a) => a.act === 'act3'));
+        runMonth(s, sim, crashSpans(sim.scenario));
         expect(validateState(s), `seed ${seed} month ${m}`).toEqual([]);
         expect(Number.isFinite(netAssets(s, viewAt(sim, Math.min(s.monthIndex, LAST_MONTH_INDEX))))).toBe(true);
         if (m % 40 === 0) {

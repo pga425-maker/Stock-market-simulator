@@ -16,6 +16,7 @@ async function t(name, p) { n++; try { await p; console.log('OK  ', name); } cat
 
 // ---- records
 await t('로그인하고 자기 번호로 기록 올리기', assertSucceeds(setDoc(doc(me, 'records', 'r1'), base())));
+for (const k of 'BCDEFGH') await t(`줄기 ${k} 기록 올리기`, assertSucceeds(setDoc(doc(me, 'records', 'track' + k), { ...base(), track: k })));
 await t('로그인 안 하면 기록 올리기 거절', assertFails(setDoc(doc(anon, 'records', 'r0'), base())));
 await t('남의 계정 번호로 올리기 거절', assertFails(setDoc(doc(me, 'records', 'r2'), base('uidB'))));
 await t('계정 번호 빠지면 거절', assertFails(setDoc(doc(me, 'records', 'r3'), (({ uid, ...r }) => r)(base()))));
@@ -27,7 +28,7 @@ await t('삭제 거절', assertFails(deleteDoc(doc(me, 'records', 'r1'))));
 const bads = {
   '음수 자산': { finalAssets: -1 }, '너무 큰 자산': { finalAssets: 10_000_000_000_001 }, '소수 자산': { finalAssets: 1.5 },
   '너무 긴 닉네임': { nickname: 'ㄱ'.repeat(25) }, '빈 닉네임': { nickname: '' }, '번호 틀림': { tag: '12a4' }, '색 틀림': { color: 'red' },
-  '줄기 틀림': { track: 'Z' }, '기기 시간': { createdAt: Timestamp.now() }, '수익률 범위': { returnRate: -2 }, '시드 범위': { seed: 0 },
+  '줄기 틀림': { track: 'Z' }, '없는 줄기 I': { track: 'I' }, '줄기 두 글자': { track: 'AB' }, '기기 시간': { createdAt: Timestamp.now() }, '수익률 범위': { returnRate: -2 }, '시드 범위': { seed: 0 },
   '음수 기부': { donated: -5 }, '칭호 너무 많음': { titles: Array(101).fill('x') }, '숫자 닉네임': { nickname: 123 },
 };
 for (const [k, v] of Object.entries(bads)) await t(k + ' 거절', assertFails(setDoc(doc(me, 'records', 'b' + n), { ...base(), ...v })));

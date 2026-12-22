@@ -26,6 +26,8 @@ export interface Effect {
 export interface EventContext {
   month: number;
   acts: ActId[];
+  /** 이번 달에 막 시작한 막 */
+  starting: ActId[];
   crisis: number;
   aiIndex: number;
   overheatLine: number;
@@ -68,6 +70,8 @@ export interface EventDef {
 }
 
 const has = (ctx: EventContext, a: ActId) => ctx.acts.includes(a);
+/** 그 막일 때만 일어나는 사건의 확률: 막이 시작되는 달과 그 뒤 */
+const during = (ctx: EventContext, a: ActId, atStart: number, later: number) => (ctx.starting.includes(a) ? atStart : has(ctx, a) ? later : 0);
 const pickStock = (ctx: EventContext, rng: Rng, f: (s: EventContext['stocks'][number]) => boolean) => {
   const list = ctx.stocks.filter(f);
   return list.length ? rng.pick(list) : null;
@@ -429,6 +433,137 @@ export const EVENT_DEFS: EventDef[] = [
     make() {
       return { id: this.id, tier: this.tier, title: '각국 중앙은행 금 사들여, 금값 강세', tag: '금', tone: 'good',
         effects: [{ target: 'gold', jump: 0.04, jumpDays: 4, drift: 0.12, months: 3 }] };
+    },
+  },
+  // ---------------- 막마다 터지는 장면 (흐름 2의 막에서만 확률이 0보다 큼) ----------------
+  {
+    id: 'party_start', tier: 'sometimes', max: 1, prob: (c) => during(c, 'melt', 0.9, 0.12),
+    make() {
+      return { id: this.id, tier: this.tier, title: '새 주식 계좌 사상 최대, 증시로 돈 쏟아져', tag: '증시', tone: 'good',
+        effects: [{ target: 'market:ALL', jump: 0.05, jumpDays: 5, drift: 0.1, months: 2 }, { target: 'coin', jump: 0.12, jumpDays: 5, drift: 0.2, months: 2 }] };
+    },
+  },
+  {
+    // 잔치 중의 겁주기: 크게 빠졌다가 금세 되돌아온다
+    id: 'party_scare', tier: 'sometimes', max: 1, prob: (c) => during(c, 'melt', 0, 0.16),
+    make(_c, r) {
+      const s = r.range(0.05, 0.09);
+      return { id: this.id, tier: this.tier, title: '빚투 경고에 하루아침 급락, 잔치 끝났나', tag: '증시', tone: 'bad',
+        effects: [{ target: 'market:ALL', jump: -s, jumpDays: 3, drift: s * 6, months: 3 }] };
+    },
+  },
+  {
+    id: 'margin_cascade', tier: 'rare', max: 1, prob: (c) => during(c, 'hangover', 0.9, 0.12),
+    make(_c, r) {
+      const s = r.range(0.08, 0.15);
+      return { id: this.id, tier: this.tier, title: '빚투 반대매매 쏟아져, 증시 와르르', tag: '증시', tone: 'bad', big: true,
+        effects: [
+          { target: 'market:ALL', jump: -s, jumpDays: 6, drift: -0.05, months: 2 },
+          { target: 'coin', jump: -s * 2, jumpDays: 6, drift: -0.1, months: 2 },
+          { target: 'sector:급등주', jump: -s, jumpDays: 6, drift: 0, months: 1 },
+          { target: 'gold', jump: 0.03, jumpDays: 6, drift: 0.05, months: 2 },
+        ], crisis: 0.2 };
+    },
+  },
+  {
+    id: 'bank_scare', tier: 'rare', max: 1, prob: (c) => during(c, 'recession', 0.25, 0.12),
+    make(_c, r) {
+      const s = r.range(0.07, 0.14);
+      return { id: this.id, tier: this.tier, title: '해외 은행 위기설, 돈 찾으려는 줄 길어져', tag: '금융', tone: 'bad', big: true, sector: '금융',
+        effects: [
+          { target: 'sector:금융', jump: -s, jumpDays: 4, drift: -0.05, months: 2 },
+          { target: 'market:ALL', jump: -0.05, jumpDays: 4, drift: 0, months: 1 },
+          { target: 'gold', jump: 0.05, jumpDays: 4, drift: 0.08, months: 2 },
+        ], crisis: 0.3, inflationAdd: -0.2, rumor: '해외 은행 한 곳이 위험하다는 말' };
+    },
+  },
+  {
+    // 불황 한가운데서 나오는 반격
+    id: 'stimulus', tier: 'sometimes', max: 1, prob: (c) => during(c, 'recession', 0, 0.16) + during(c, 'recovery', 0.35, 0),
+    make() {
+      return { id: this.id, tier: this.tier, title: '정부·중앙은행 돈 풀기 총력전, 증시 급반등', tag: '경제', tone: 'good', big: true,
+        effects: [{ target: 'market:ALL', jump: 0.08, jumpDays: 4, drift: 0.12, months: 3 }, { target: 'coin', jump: 0.1, jumpDays: 4, drift: 0.1, months: 2 }],
+        inflationAdd: 0.3, rumor: '정부가 큰 경기 대책을 준비한다는 말' };
+    },
+  },
+  {
+    id: 'cpi_shock', tier: 'sometimes', max: 1, prob: (c) => during(c, 'inflation', 0.6, 0.22),
+    make(_c, r) {
+      const s = r.range(0.03, 0.07);
+      return { id: this.id, tier: this.tier, title: '물가 발표 충격, 예상보다 훨씬 높아', tag: '물가', tone: 'bad', big: true,
+        effects: [{ target: 'market:ALL', jump: -s, jumpDays: 2, drift: 0, months: 1 }, { target: 'gold', jump: 0.03, jumpDays: 2, drift: 0.1, months: 2 }, { target: 'refiner', jump: 0.05, jumpDays: 2, drift: 0.05, months: 2 }],
+        inflationAdd: 0.6 };
+    },
+  },
+  {
+    id: 'cpi_relief', tier: 'sometimes', max: 1, prob: (c) => during(c, 'inflation', 0, 0.12) + during(c, 'pivot', 0.7, 0.1),
+    make() {
+      return { id: this.id, tier: this.tier, title: '물가 드디어 꺾였다, 증시 안도 랠리', tag: '물가', tone: 'good',
+        effects: [{ target: 'market:ALL', jump: 0.045, jumpDays: 2, drift: 0.05, months: 2 }], inflationAdd: -0.4 };
+    },
+  },
+  {
+    // 박스권 속임수: 뚫는 척하고 되돌아오거나, 무너지는 척하고 되돌아온다
+    id: 'box_fakeout', tier: 'sometimes', max: 1, prob: (c) => during(c, 'sideways', 0, 0.28),
+    make(_c, r) {
+      const up = r.chance(0.5);
+      const s = r.range(0.04, 0.08);
+      return { id: this.id, tier: this.tier, title: up ? '드디어 박스권 뚫었다, 추격 매수 몰려' : '박스권 바닥 깨졌다, 투매 쏟아져', tag: '증시', tone: up ? 'good' : 'bad',
+        effects: [{ target: 'market:ALL', jump: up ? s : -s, jumpDays: 4, drift: up ? -s * 6 : s * 6, months: 3 }] };
+    },
+  },
+  {
+    id: 'foreign_buy', tier: 'sometimes', max: 1, prob: (c) => during(c, 'kr_rerate', 0.8, 0.2),
+    make() {
+      return { id: this.id, tier: this.tier, title: '외국인, 한국 주식 쓸어 담아', tag: '증시', tone: 'good',
+        effects: [{ target: 'market:KR', jump: 0.05, jumpDays: 5, drift: 0.08, months: 2 }, { target: 'fx', jump: -0.02, jumpDays: 5, drift: 0, months: 1 }] };
+    },
+  },
+  {
+    id: 'foreign_sell', tier: 'sometimes', max: 1, prob: (c) => during(c, 'kr_cool', 0.85, 0.2) + during(c, 'kr_rerate', 0, 0.08),
+    make() {
+      return { id: this.id, tier: this.tier, title: '외국인 한꺼번에 팔아, 코스피 털썩', tag: '증시', tone: 'bad', big: true,
+        effects: [{ target: 'market:KR', jump: -0.07, jumpDays: 5, drift: -0.05, months: 2 }, { target: 'fx', jump: 0.03, jumpDays: 5, drift: 0, months: 1 }] };
+    },
+  },
+  {
+    // 신약은 한 방에 대박 아니면 쪽박
+    id: 'drug_result', tier: 'sometimes', max: 2, prob: (c) => during(c, 'bio', 0.6, 0.45),
+    make(c, r) {
+      const s = pickStock(c, r, (x) => isRealStock(x) && x.sector === '바이오');
+      if (!s) return null;
+      const good = r.chance(0.55);
+      const j = good ? r.range(0.18, 0.4) : -r.range(0.18, 0.35);
+      return { id: this.id, tier: this.tier, title: good ? `${s.name}, 신약 마지막 시험 통과` : `${s.name}, 신약 마지막 시험 실패`, tag: '바이오', tone: good ? 'good' : 'bad', assetId: s.id,
+        effects: [{ target: `asset:${s.id}`, jump: j, jumpDays: good ? 3 : 2, drift: good ? 0.1 : -0.1, months: 2, fundamental: j * 0.7 }],
+        rumor: `${s.name} 신약 시험 결과가 곧 나온다는데 말이 엇갈린다` };
+    },
+  },
+  {
+    id: 'battery_leap', tier: 'sometimes', max: 1, prob: (c) => during(c, 'battery', 0.4, 0.2),
+    make() {
+      return { id: this.id, tier: this.tier, title: '충전 5분 새 배터리 양산 소식, 배터리주 불꽃', tag: '2차전지', tone: 'good', sector: '2차전지',
+        effects: [{ target: 'sector:2차전지', jump: 0.1, jumpDays: 3, drift: 0.15, months: 2 }], rumor: '새 배터리 양산이 코앞이라는 이야기' };
+    },
+  },
+  {
+    id: 'robot_shift', tier: 'sometimes', max: 1, prob: (c) => during(c, 'robot', 0.4, 0.2),
+    make() {
+      return { id: this.id, tier: this.tier, title: '로봇만 일하는 공장 첫 가동, 자동차주 들썩', tag: '로봇', tone: 'good', sector: '자동차',
+        effects: [{ target: 'sector:자동차', jump: 0.08, jumpDays: 3, drift: 0.15, months: 2 }], rumor: '사람 없는 공장이 곧 돌아간다는 말' };
+    },
+  },
+  {
+    // 기대작은 흥행하거나 망하거나
+    id: 'game_launch', tier: 'sometimes', max: 1, prob: (c) => during(c, 'game', 0.5, 0.4),
+    make(c, r) {
+      const s = pickStock(c, r, (x) => isRealStock(x) && x.sector === '게임');
+      if (!s) return null;
+      const good = r.chance(0.6);
+      const j = good ? r.range(0.15, 0.32) : -r.range(0.15, 0.28);
+      return { id: this.id, tier: this.tier, title: good ? `${s.name} 새 게임, 세계 매출 1위` : `${s.name} 기대작, 출시 첫날 혹평`, tag: '게임', tone: good ? 'good' : 'bad', assetId: s.id,
+        effects: [{ target: `asset:${s.id}`, jump: j, jumpDays: 3, drift: good ? 0.1 : -0.1, months: 2, fundamental: j * 0.6 }],
+        rumor: `${s.name} 새 게임을 미리 해 본 사람들 평이 갈린다` };
     },
   },
 ];

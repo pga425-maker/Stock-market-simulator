@@ -78,7 +78,7 @@ async function startGame(s: GameState, pushNow: boolean): Promise<void> {
   splash('시장 준비 중', 0.15);
   await tick();
   const { MarketSim } = await import('./engine/market');
-  const sim = new MarketSim(s.seed, data);
+  const sim = new MarketSim(s.seed, data, s.flow ?? 1);
   await warmUp(sim, s.monthIndex);
   sync?.stop();
   const sy = new SaveSync(storage, acc.uid, (st) => app.onCloudStatus(st));

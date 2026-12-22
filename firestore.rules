@@ -50,7 +50,7 @@ service cloud.firestore {
         && d.returnRate is number && d.returnRate >= -1 && d.returnRate <= 1000000
         && d.donated is int && d.donated >= 0 && d.donated <= 10000000000000
         && d.seed is int && d.seed >= 1 && d.seed <= 99999999
-        && d.track in ['A', 'B', 'C']
+        && d.track in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
         && d.version is string && d.version.size() >= 1 && d.version.size() <= 20
         // 자기 계정 번호로만 올릴 수 있음
         && d.uid == request.auth.uid

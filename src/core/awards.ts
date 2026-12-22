@@ -102,7 +102,7 @@ export interface MonthRun extends AdvanceResult {
 const RISKY = new Set(['kr_stock', 'us_stock', 'coin', 'etf', 'theme']);
 
 /**
- * 다음 달로. crashSpans: 3막(버블 조정기) 기간 (폭락장 생존자 칭호용)
+ * 다음 달로. crashSpans: 버블 조정·빚투 청산·침체 기간 (폭락장 생존자 칭호용)
  */
 export function runMonth(s: GameState, src: MarketSource, crashSpans: { start: number; end: number }[] = []): MonthRun {
   const m = s.monthIndex;

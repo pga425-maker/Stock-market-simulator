@@ -79,7 +79,7 @@ ${titlesLine(m.newTitles)}
 <div class="num ${updown(sm.totalRate)}" style="font-size:18px">1,000만 원 → 수익률 ${pct(sm.totalRate)}</div>
 <div class="inset" style="display:flex;flex-direction:column;gap:4px"><div class="kv"><span>기부 총액</span><span class="num">${money(s.donatedTotal)}</span></div><div class="kv"><span>받은 칭호</span><span class="num">${s.titles.length}개</span></div><div class="kv"><span>레벨</span><span class="num">Lv.${s.level}</span></div></div>
 ${titleBadge(s.featuredTitle)}
-<div style="display:flex;flex-direction:column;gap:6px"><b>이번 판의 줄기: ${esc(TRACK_NAMES[rv.track as TrackId] ?? rv.track)}</b>${acts}<span class="muted" style="font-size:12px">AI 지수 과열선은 ${rv.overheatLine}였음</span></div>
+<div style="display:flex;flex-direction:column;gap:6px"><b>이번 판의 줄기: ${esc(TRACK_NAMES[rv.track as TrackId] ?? rv.track)}</b>${rv.twist ? `<span class="goldtext">반전: ${esc(rv.twist)}</span>` : ''}${acts}<span class="muted" style="font-size:12px">AI 지수 과열선은 ${rv.overheatLine}였음</span></div>
 <span class="muted" style="font-size:13px">${uploadNote(ui.upload)}</span>
 ${s.phase === 'finished' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-soft" data-action="infinite">무한 모드로 계속</button><button type="button" class="btn-solid" data-action="newgame-open">새 판 시작</button></div><span class="muted" style="font-size:12px">무한 모드 기록은 순위표에 올라가지 않음</span>` : ''}`;
     }

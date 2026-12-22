@@ -10,7 +10,7 @@ import { Rng } from '../core/rng';
 import { LAST_MONTH_INDEX, LAST_REAL_MONTH_INDEX } from '../core/calendar';
 import { monthKey, nthWeekday, weekdaysOfMonth } from './dates';
 import { buildAssetDefs, estimateParams, type SimParams } from './params';
-import { ACT_AI_TARGET, ACT_HINTS, ACT_NAMES, ACT_TILT, actsAt, buildScenario, VIRTUAL_START, type ActId, type Scenario } from './scenario';
+import { ACT_AI_TARGET, ACT_CRISIS, ACT_HINTS, ACT_INFLATION, ACT_NAMES, ACT_NEWS, ACT_TILT, actsAt, BAD_ACTS, buildScenario, VIRTUAL_START, type ActId, type FlowVersion, type Scenario } from './scenario';
 import { EVENT_DEFS, type Effect, type EventContext, type EventOutcome } from './events';
 import type {
   AssetDef, AssetStatus, Bar, GameEvent, IndexId, MacroSnapshot, MonthResult, Newspaper, RateBank,
@@ -98,6 +98,8 @@ const round = (x: number, def: AssetDef) => {
 
 export class MarketSim {
   readonly seed: number;
+  /** 흐름 버전 (판을 시작할 때 정해져 끝까지 같음) */
+  readonly flow: FlowVersion;
   readonly scenario: Scenario;
   readonly overheatLine: number;
   readonly aiLead: number;
@@ -151,10 +153,11 @@ export class MarketSim {
   private expectations = new Map<string, RateExpectation>();
   private lastOilMonthStart = 70;
 
-  constructor(seed: number, real: RealData) {
+  constructor(seed: number, real: RealData, flow: FlowVersion) {
     this.seed = seed;
+    this.flow = flow;
     this.real = real;
-    this.scenario = buildScenario(seed, LAST_MONTH_INDEX);
+    this.scenario = buildScenario(seed, LAST_MONTH_INDEX, flow);
     const r = Rng.from(seed, 'game-params');
     this.overheatLine = r.int(85, 95);
     this.aiLead = r.int(0, 2);
@@ -197,10 +200,15 @@ export class MarketSim {
   }
 
   /** 게임이 끝난 뒤 공개하는 줄기 */
-  reveal(): { track: string; acts: { name: string; start: number; end: number }[]; overheatLine: number } {
+  reveal(): { track: string; twist?: string; acts: { name: string; start: number; end: number }[]; overheatLine: number } {
+    // 흐름 2는 막 순서가 판마다 달라서 'N막 ·'을 떼고, 사이사이 순환기는 뺀다
+    const acts = this.flow === 1
+      ? this.scenario.acts.map((a) => ({ name: ACT_NAMES[a.act], start: a.start, end: a.end }))
+      : this.scenario.acts.filter((a) => a.act !== 'rotation').map((a) => ({ name: ACT_NAMES[a.act].replace(/^\d막 · /, ''), start: a.start, end: a.end }));
     return {
       track: this.scenario.track,
-      acts: this.scenario.acts.map((a) => ({ name: ACT_NAMES[a.act], start: a.start, end: a.end })),
+      ...(this.scenario.twist ? { twist: this.scenario.twist } : {}),
+      acts,
       overheatLine: this.overheatLine,
     };
   }
@@ -350,7 +358,7 @@ export class MarketSim {
     for (const e of this.effects) e.startDay = -1;
 
     if (virtual) {
-      this.monthStartMacro(month, rng);
+      this.monthStartMacro(month, activeActs, rng);
       this.updateAiIndex(month, activeActs, rng);
       this.policyEvents(month, rng, events);
       // 사건 뽑기 (소문으로 미리 예고된 것 포함)
@@ -383,8 +391,21 @@ export class MarketSim {
       for (const a of this.scenario.acts) {
         const lead = a.start - month;
         if (lead >= 1 && lead <= 2 && rng.chance(0.7)) {
-          rumors.push({ text: rng.pick(ACT_HINTS[a.act]), truth: true, tone: a.act === 'act3' || a.act === 'crisis' ? 'bad' : 'good', targetMonth: a.start });
+          const hint: Rumor = { text: rng.pick(ACT_HINTS[a.act]), truth: true, tone: BAD_ACTS.has(a.act) ? 'bad' : 'good', targetMonth: a.start };
+          // 화면에는 소문이 앞에서 셋만 보이므로 흐름 2는 막 힌트를 맨 앞에 둔다
+          if (this.flow >= 2) rumors.unshift(hint);
+          else rumors.push(hint);
         }
+      }
+      if (this.flow >= 2) {
+        // 헛다리 힌트: 오지 않을 막의 힌트가 섞인다 (힌트만 믿고 다 걸 수 없게)
+        if (rng.chance(0.15)) {
+          const coming = new Set(this.scenario.acts.filter((a) => a.end >= month && a.start <= month + 2).map((a) => a.act));
+          const wrong = (Object.keys(ACT_HINTS) as ActId[]).filter((a) => a !== 'rotation' && !coming.has(a));
+          const a = rng.pick(wrong);
+          rumors.unshift({ text: rng.pick(ACT_HINTS[a]), truth: false, tone: BAD_ACTS.has(a) ? 'bad' : 'good', targetMonth: month + rng.int(1, 2) });
+        }
+        for (const a of this.scenario.acts) if (a.start === month) this.crisis = clamp(this.crisis + (ACT_CRISIS[a.act] ?? 0), 0, 1);
       }
       // 반감기 (약 4년마다, 2028년 4월쯤)
       if (month % 48 === 39) {
@@ -491,6 +512,8 @@ export class MarketSim {
       let t = 0;
       for (const a of acts) t += ACT_TILT[a][key] ?? 0;
       if (acts.includes('rotation')) t += this.rotationTilt(month, key);
+      // 박스권은 석 달마다 주도 섹터가 바뀌고 차이도 더 크다
+      if (acts.includes('sideways')) t += this.rotationTilt(month, key, 3) * 1.5;
       return t / DAYS_PER_YEAR;
     };
 
@@ -775,7 +798,7 @@ export class MarketSim {
   }
 
   // ------------------------------------------------------------------ 달 시작: 물가, 유가 기준값, 가치 기준점
-  private monthStartMacro(month: number, rng: Rng) {
+  private monthStartMacro(month: number, acts: ActId[], rng: Rng) {
     if (month === VIRTUAL_START) {
       // 이음새: 실제 마지막 값에서 그대로 이어 가고, 그때의 가격을 본래 가치의 출발점으로 삼는다
       for (const d of this.defs) {
@@ -797,8 +820,9 @@ export class MarketSim {
     }
     const oilMom = (this.oil / this.lastOilMonthStart - 1) * 100;
     this.lastOilMonthStart = this.oil;
-    this.inflUS = clamp(this.inflUS + 0.12 * (2.4 - this.inflUS) + 0.015 * oilMom + 0.12 * rng.normal(), -1, 9);
-    this.inflKR = clamp(this.inflKR + 0.12 * (2.1 - this.inflKR) + 0.012 * oilMom + 0.1 * rng.normal(), -1, 9);
+    const push = acts.reduce((s, a) => s + (ACT_INFLATION[a] ?? 0), 0);
+    this.inflUS = clamp(this.inflUS + 0.12 * (2.4 + push - this.inflUS) + 0.015 * oilMom + 0.12 * rng.normal(), -1, 9);
+    this.inflKR = clamp(this.inflKR + 0.12 * (2.1 + push - this.inflKR) + 0.012 * oilMom + 0.1 * rng.normal(), -1, 9);
     // 유가 기준값은 천천히 원래 수준(72달러)으로
     this.oilAnchor += (72 - this.oilAnchor) * 0.08;
     this.fxAnchor += (1380 - this.fxAnchor) * 0.02 + 8 * rng.normal();
@@ -807,8 +831,8 @@ export class MarketSim {
   }
 
   // ------------------------------------------------------------------ 테마 순환기
-  private rotationTilt(month: number, key: string): number {
-    const block = Math.floor(month / 5);
+  private rotationTilt(month: number, key: string, months = 5): number {
+    const block = Math.floor(month / months);
     const r = Rng.from(this.seed, 'rotation', block);
     const sectors = ['반도체', 'AI·소프트웨어', '전력·원전', '자동차', '바이오', '게임', '금융', '조선·방산', '2차전지', '인터넷', '보안', '양자', '소비재'];
     const hot = r.shuffle(sectors).slice(0, 3);
@@ -893,7 +917,7 @@ export class MarketSim {
   // ------------------------------------------------------------------ 사건
   private eventContext(month: number, acts: ActId[]): EventContext {
     return {
-      month, acts, crisis: this.crisis, aiIndex: this.aiShown, overheatLine: this.overheatLine, oil: this.oil,
+      month, acts, starting: this.scenario.acts.filter((a) => a.start === month).map((a) => a.act), crisis: this.crisis, aiIndex: this.aiShown, overheatLine: this.overheatLine, oil: this.oil,
       earningsMonth: [0, 3, 6, 9].includes(month % 12),
       stocks: this.defs
         .filter((d) => this.status[d.id] === 'active' && (d.kind === 'kr_stock' || d.kind === 'us_stock' || d.kind === 'theme'))
@@ -1194,11 +1218,8 @@ export class MarketSim {
     }
     for (const a of this.scenario.acts) {
       if (a.start === month && a.act !== 'rotation') {
-        const t: Record<ActId, string> = {
-          crisis: '위기 국면 진입, 안전자산 쏠림', act1: 'AI 반도체 투자 열풍 다시 불붙어', act2: 'AI 전력 인프라 투자 본격화',
-          act3: 'AI 버블 논란, 기술주 조정 시작', act4: 'AI로 돈 버는 기업에 관심 이동', act5: '양자·우주, 다음 테마로 떠올라', rotation: '',
-        };
-        cands.push({ score: 5, tag: 'AI', title: t[a.act], big: a.act === 'act3' || a.act === 'crisis' });
+        const n = ACT_NEWS[a.act];
+        cands.push({ score: 5, tag: n.tag, title: n.titles[month % n.titles.length]!, big: BAD_ACTS.has(a.act) });
       }
     }
     if (Math.abs(kospi) >= 8 || Math.abs(nasdaq) >= 8) {

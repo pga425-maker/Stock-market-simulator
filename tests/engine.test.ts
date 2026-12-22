@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MarketSim } from '../src/engine/market';
-import { buildScenario } from '../src/engine/scenario';
+import { createHash } from 'node:crypto';
+import { buildScenario, crashSpans, CURRENT_FLOW, TRACK_NAMES, VIRTUAL_START } from '../src/engine/scenario';
 import { LAST_MONTH_INDEX, LAST_REAL_MONTH_INDEX } from '../src/core/calendar';
 import type { MonthResult } from '../src/engine/types';
 import { loadRealData } from './helpers/realData';
@@ -11,7 +12,7 @@ const runs = new Map<number, { sim: MarketSim; months: MonthResult[] }>();
 beforeAll(() => {
   const real = loadRealData();
   for (const seed of SEEDS) {
-    const sim = new MarketSim(seed, real);
+    const sim = new MarketSim(seed, real, CURRENT_FLOW);
     const months: MonthResult[] = [];
     for (let m = 0; m <= LAST_MONTH_INDEX; m++) months.push(sim.get(m));
     runs.set(seed, { sim, months });
@@ -21,7 +22,7 @@ beforeAll(() => {
 describe('시장 엔진', () => {
   it('같은 시드면 같은 결과, 다른 시드면 다른 결과', () => {
     const real = loadRealData();
-    const a = new MarketSim(1, real);
+    const a = new MarketSim(1, real, CURRENT_FLOW);
     for (let m = 0; m <= 40; m++) a.get(m);
     const ref = runs.get(1)!.months;
     for (const m of [24, 30, 40]) expect(a.get(m).closeKRW).toEqual(ref[m]!.closeKRW);
@@ -92,7 +93,7 @@ describe('시장 엔진', () => {
 
   it('실제 구간은 실제 종가와 같음', () => {
     const real = loadRealData();
-    const sim = new MarketSim(3, real);
+    const sim = new MarketSim(3, real, CURRENT_FLOW);
     const months = Array.from({ length: 31 }, (_, m) => sim.get(m));
     const s = real.prices.prices['KR005930']!;
     const i = s.d.indexOf(months[10]!.bars['KR005930']!.at(-1)!.d);
@@ -105,7 +106,7 @@ describe('시장 엔진', () => {
     // 오래된 캔들은 40달이 넘으면 버리므로 짧게 따로 돌린다
     const real = loadRealData();
     for (const seed of SEEDS) {
-      const sim = new MarketSim(seed, real);
+      const sim = new MarketSim(seed, real, CURRENT_FLOW);
       const months = Array.from({ length: LAST_REAL_MONTH_INDEX + 2 }, (_, m) => sim.get(m));
       const a = months[LAST_REAL_MONTH_INDEX]!;
       const b = months[LAST_REAL_MONTH_INDEX + 1]!;
@@ -145,9 +146,41 @@ describe('시장 엔진', () => {
     }
   });
 
-  it('줄기 A, B, C가 모두 나옴', () => {
-    const count = { A: 0, B: 0, C: 0 };
-    for (let s = 1; s <= 300; s++) count[buildScenario(s, LAST_MONTH_INDEX).track]++;
-    for (const k of ['A', 'B', 'C'] as const) expect(count[k]).toBeGreaterThan(30);
+  it('흐름 1(예전에 시작한 판)의 주가는 예전과 똑같음', () => {
+    // 이 값이 달라지면 하던 판의 주가가 바뀐다는 뜻이다. data/real을 새로 받았을 때 말고는 고치지 않는다
+    const sim = new MarketSim(3, loadRealData(), 1);
+    const h = createHash('sha256');
+    for (let m = 0; m <= LAST_MONTH_INDEX; m++) h.update(JSON.stringify(sim.get(m).closeKRW));
+    expect(sim.scenario.track).toBe('C');
+    expect(h.digest('hex').slice(0, 16)).toBe('c3e6534a5211f9d5');
+  }, 60_000);
+
+  it('흐름 1은 A·B·C만, 흐름 2는 여덟 줄기가 고르게 나옴', () => {
+    const c1: Record<string, number> = {};
+    const c2: Record<string, number> = {};
+    for (let s = 1; s <= 800; s++) {
+      const a = buildScenario(s, LAST_MONTH_INDEX, 1).track;
+      const b = buildScenario(s, LAST_MONTH_INDEX, 2).track;
+      c1[a] = (c1[a] ?? 0) + 1;
+      c2[b] = (c2[b] ?? 0) + 1;
+    }
+    expect(Object.keys(c1).sort()).toEqual(['A', 'B', 'C']);
+    expect(Object.keys(c2).sort()).toEqual(Object.keys(TRACK_NAMES).sort());
+    for (const n of Object.values(c2)) expect(n).toBeGreaterThan(60);
+  });
+
+  it('흐름 2의 막은 2027년 1월부터 끝까지 빈 달 없이 이어지고, 후반에도 이야기가 있음', () => {
+    for (let s = 1; s <= 800; s++) {
+      const { acts } = buildScenario(s, LAST_MONTH_INDEX, 2);
+      expect(acts[0]!.start).toBe(VIRTUAL_START);
+      expect(acts.at(-1)!.end).toBe(LAST_MONTH_INDEX);
+      acts.forEach((a, i) => {
+        expect(a.end, `seed ${s}`).toBeGreaterThanOrEqual(a.start);
+        if (i > 0) expect([0, 1], `seed ${s}`).toContain(acts[i - 1]!.end + 1 - a.start);
+      });
+      // 2031년부터 끝까지 순환기 말고 다른 막이 셋 이상
+      expect(acts.filter((a) => a.act !== 'rotation' && a.end >= 72).length, `seed ${s}`).toBeGreaterThanOrEqual(3);
+      for (const c of crashSpans({ track: 'A', acts })) expect(c.end).toBeGreaterThanOrEqual(c.start);
+    }
   });
 });

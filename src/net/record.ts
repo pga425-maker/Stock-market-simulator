@@ -20,7 +20,7 @@ export interface GameRecord {
   /** 기부 총액 (원, 정수) */
   donated: number;
   seed: number;
-  /** 줄기 종류 A·B·C */
+  /** 줄기 종류 A~H */
   track: string;
   version: string;
   /** 올린 사람의 계정 번호 (Firebase가 만든 무작위 값. 이메일이 아님) */
